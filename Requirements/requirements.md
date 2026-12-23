@@ -2,10 +2,10 @@
 
 ## Specyfikacja projektu -- stan na 23.12.2026
 
-**Status:** Dokument roboczy -- aktualny stan ustaleń\
-**Wersja dokumentu:** 0.5\
+**Status:** Dokument roboczy -- doprecyzowana specyfikacja fazy 1\
+**Wersja dokumentu:** 0.6\
 **Platformy docelowe:** Windows Desktop, Android\
-**Język aplikacji:** polski (założenie do potwierdzenia na etapie UX)
+**Język aplikacji:** polski (język podstawowy); MVP obsługuje polski i angielski
 
 ------------------------------------------------------------------------
 
@@ -42,7 +42,8 @@ synchronizację danych pomiędzy urządzeniami.
   **Faza 1 -- Uzupełnianie peletu**   Sezony grzewcze, wpisy uzupełnień,
                                       obliczanie zużycia, historia,
                                       dashboard, statystyki, lokalna baza
-                                      danych i ręczny backup/restore.
+                                        danych. Ręczny backup/restore jest
+                                        odłożony poza MVP fazy 1.
 
   **Faza 2 -- Zakup peletu**          Historia zakupów, początkowy zapas,
                                       stan magazynowy, średnia ważona i
@@ -121,18 +122,24 @@ Sezony są definiowane ręcznie przez użytkownika. Sezon reprezentuje
 okres, dla którego rozliczane jest zużycie peletu.
 
 Sezon zawiera co najmniej: - identyfikator; - nazwę; - datę
-rozpoczęcia; - datę zakończenia; - powiązane wpisy uzupełnień; -
+rozpoczęcia wynikającą z wpisu `SeasonStart`; - datę zakończenia
+wynikającą z wpisu `SeasonEnd`; - powiązane wpisy uzupełnień; -
 powiązanie z zasobnikiem.
 
-Każdy sezon rozpoczyna się i kończy przy założeniu pełnego zasobnika.
+Po zamknięciu ostatniego sezonu może nie być aktywnego sezonu. `SeasonStart`
+może oznaczać pełny zasobnik albo zawierać początkową ilość peletu w
+kilogramach. Stan początkowy jest punktem odniesienia do obliczeń,
+szczególnie do pierwszego okresu zużycia. `SeasonEnd` oznacza pełny
+zasobnik po uzupełnieniu.
 
 #### Typy wpisów
 
   -----------------------------------------------------------------------
   Typ                                 Znaczenie
   ----------------------------------- -----------------------------------
-  `SeasonStart`                       Rozpoczęcie sezonu z pełnym
-                                      zasobnikiem.
+  `SeasonStart`                       Rozpoczęcie sezonu. Zapisuje
+                                      stan pełny albo początkową ilość
+                                      peletu w kg.
 
   `Regular`                           Standardowe uzupełnienie zasobnika
                                       do pełna.
@@ -141,30 +148,49 @@ Każdy sezon rozpoczyna się i kończy przy założeniu pełnego zasobnika.
                                       zostaje uzupełniony do pełna.
   -----------------------------------------------------------------------
 
-Każdy sezon musi zawierać dokładnie jeden wpis `SeasonStart` oraz jeden
-wpis `SeasonEnd`.
+Każdy sezon musi zawierać dokładnie jeden wpis `SeasonStart`. Aktywny
+sezon nie ma jeszcze wpisu `SeasonEnd`; zamknięty sezon musi zawierać
+dokładnie jeden taki wpis.
 
 #### Reguły chronologii
 
 1.  Sezon rozpoczyna się wpisem `SeasonStart`.
-2.  Wpisy `Regular` muszą znajdować się pomiędzy `SeasonStart` i
-    `SeasonEnd`.
-3.  Sezon kończy się wpisem `SeasonEnd`.
+2.  Wpisy `Regular` muszą następować po `SeasonStart` i, jeśli sezon
+    jest zamknięty, poprzedzać `SeasonEnd`.
+3.  Sezon zostaje zamknięty wpisem `SeasonEnd`.
 4.  Nie można rozpocząć kolejnego sezonu, dopóki poprzedni nie zostanie
     zamknięty.
 5.  Aplikacja blokuje operacje naruszające chronologię.
-6.  Możliwe jest dodawanie wpisów z datą wsteczną.
+6.  Możliwe jest dodawanie wpisów `Regular` z datą wsteczną, ale tylko
+    wewnątrz zakresu dat istniejącego sezonu.
 7.  Możliwa jest edycja dat istniejących wpisów, jeśli po zmianie
     chronologia pozostaje poprawna.
+8.  Nie można zapisać wpisu z datą przyszłą.
+9.  Nie mogą istnieć dwa wpisy tego samego dnia.
+10. Wszystkie daty są przechowywane jako daty bez godziny.
+11. Kolejny sezon może zostać utworzony przez jeden wpis `SeasonStart`,
+    który jednocześnie tworzy nowy sezon i musi być późniejszy niż
+    `SeasonEnd` poprzedniego sezonu.
 
 #### Edycja i usuwanie
 
--   `SeasonStart` i `SeasonEnd` nie mogą być usuwane; można edytować ich
-    daty.
+-   `SeasonStart` nie może być usuwany. Dodany `SeasonEnd` również nie
+    może być usuwany; można edytować daty tych wpisów.
 -   Wpisy `Regular` można edytować i usuwać, również w zamkniętym
     sezonie.
--   Zmiana lub usunięcie wpisu powoduje ponowne obliczenie zależnych
-    statystyk.
+-   Edycja daty `Regular` może przenieść wpis tylko w granicach
+    tego samego sezonu.
+-   Edycja `SeasonStart` jest dopuszczalna tylko wtedy, gdy nowa data
+    jest wcześniejsza niż pierwszy `Regular` i późniejsza niż
+    `SeasonEnd` poprzedniego sezonu.
+-   Ilość początkowa przy `SeasonStart` może być edytowana.
+-   Edycja `SeasonEnd` jest dopuszczalna tylko na dzień późniejszy niż
+    ostatni wpis `Regular`.
+-   Zmiana lub usunięcie wpisu powoduje ponowne obliczenie wszystkich
+    zależnych okresów i statystyk. Niepowodzenie przeliczenia blokuje
+    zmianę i pokazuje użytkownikowi przyczynę.
+-   Usunięcie ostatniego `Regular` nie usuwa `SeasonEnd`; zasób
+    zamknięcia nadal rozlicza okres od poprzedniego wpisu.
 -   Sezon można usunąć razem z przypisanymi wpisami; operacja wymaga
     potwierdzenia.
 
@@ -185,6 +211,17 @@ Wzór:
 -   Każdy wpis przechowuje własną wagę historyczną.
 -   Zmiana ustawienia domyślnego nie zmienia wcześniejszych wpisów.
 
+#### Ograniczenia wpisu
+
+-   Liczba worków musi być dodatnią liczbą całkowitą.
+-   Waga worka musi być dodatnią liczbą całkowitą w kg.
+-   Ilość początkowa przy `SeasonStart` musi być nieujemną liczbą
+    całkowitą w kg.
+-   W fazie 1 nie przewiduje się ręcznego wpisania łącznej ilości kg
+    bez liczby worków i wagi worka.
+-   Pojemność zasobnika nie jest ograniczeniem liczby worków ani
+    łącznej ilości wpisu.
+
 ### 3.4. Obliczanie zużycia
 
 Zużycie w okresie pomiędzy kolejnymi wpisami jest równe ilości peletu
@@ -199,6 +236,15 @@ Wynik: - okres 1--10 stycznia: 30 kg zużycia; - okres 10--20 stycznia:
 `SeasonStart` nie generuje zużycia. `SeasonEnd` rozlicza ostatni okres
 sezonu. Zużycie nie jest dzielone proporcjonalnie pomiędzy sezony.
 
+Każda ilość podana podczas późniejszego wpisu `Regular` lub
+`SeasonEnd` reprezentuje zużycie przypadające na okres od poprzedniego
+wpisu do bieżącego wpisu. Dla `SeasonStart` z podaną ilością
+początkową ilość ta jest punktem odniesienia, a nie zakupem ani
+zużyciem.
+
+Dla okresu, którego środek daty wchodzi w przyszłość, nie wylicza się
+statystyk. Przyszłe wpisy nie są w ogóle dozwolone.
+
 #### Zużycie dzienne
 
 -   Średnie zużycie dzienne jest wyliczane przez równomierne rozłożenie
@@ -206,6 +252,12 @@ sezonu. Zużycie nie jest dzielone proporcjonalnie pomiędzy sezony.
 -   Jest to estymacja, a nie rzeczywisty pomiar.
 -   Dzienne zużycie nie jest zapisywane jako osobny rekord.
 -   Statystyki są wyliczane dynamicznie na podstawie wpisów źródłowych.
+-   Średnia dzienna aktywnego lub zamkniętego sezonu = łączne zużycie
+    / liczba dni od `SeasonStart` do bieżącej daty lub `SeasonEnd`.
+-   Gdy sezon trwa mniej niż jeden dzień, średnia dzienna nie jest
+    prezentowana.
+-   Dla wartości liczbowych wyświetla się najwyżej dwa miejsca po przecinku,
+    z pominięciem zbędnych zer dziesiętnych.
 
 ### 3.5. Dashboard
 
@@ -215,6 +267,15 @@ nazwę/identyfikację aktualnego sezonu; - łączne zużycie peletu w kg; -
 średnie dzienne zużycie w kg/dzień; - liczbę dni od ostatniego
 uzupełnienia; - datę i ilość ostatniego uzupełnienia.
 
+-   Łączne zużycie aktualnego sezonu jest sumą uzupełnień `Regular`
+    oraz `SeasonEnd`.
+-   Ostatnim uzupełnieniem jest ostatni wpis `Regular` lub `SeasonEnd`.
+-   Jeżeli bieżący wpis nie istnieje, liczbę dni od uzupełnienia
+    wyznacza różnica pełnych dni kalendarzowych od ostatniej daty
+    uzupełnienia do daty bieżącej.
+-   Po zamknięciu ostatniego sezonu dashboard dopuszcza stan „brak
+    aktywnego sezonu”.
+
 Informacje o stanie zapasu, cenie i kosztach należą do fazy 2.
 
 ### 3.6. Historia uzupełnień
@@ -222,8 +283,17 @@ Informacje o stanie zapasu, cenie i kosztach należą do fazy 2.
 Historia powinna oferować dwa sposoby prezentacji: 1. widok
 tabelaryczny; 2. widok osi czasu.
 
-Oba widoki powinny być dostępne na Windows i Androidzie. Szczegóły
-filtrów, sortowania i wyszukiwania pozostają do ustalenia.
+Oba widoki powinny być dostępne na Windows i Androidzie.
+
+Minimalna funkcjonalność pierwszego release'u:
+
+-   tabela i oś czasu;
+-   filtr po sezonie;
+-   filtr zakresu dat;
+-   wyszukiwanie;
+-   edycja i usuwanie wpisów `Regular`;
+-   domyślne sortowanie od najnowszego wpisu;
+-   potwierdzenie przed usunięciem wpisu `Regular`.
 
 ### 3.7. Statystyki
 
@@ -231,15 +301,31 @@ Faza 1 obejmuje analizę zużycia na podstawie wpisów: - zużycie w
 poszczególnych sezonach; - średnie dzienne zużycie; - zużycie w
 wybranych okresach; - porównanie sezonów.
 
-Szczegółowy zakres wykresów i filtrów pozostaje do ustalenia.
+Minimalny zakres pierwszego release'u:
+
+-   zużycie w poszczególnych sezonach;
+-   średnie dzienne zużycie;
+-   zużycie w wybranym zakresie dat;
+-   porównanie sezonów według całkowitego zużycia i średniej dziennej.
+
+Pierwsza wersja może używać tabel i prostych wykresów. Szczegółowe
+filtry, nowoczesne wizualizacje i dodatki zakresowe mogą być dodane
+później.
 
 ### 3.8. Lokalna kopia zapasowa
 
-W fazie 1 aplikacja zapewnia ręczne: - eksportowanie danych do pliku
-kopii zapasowej; - odtwarzanie danych z kopii zapasowej.
+Ręczny backup i restore nie są częścią MVP fazy 1. Są planowane jako
+dalsza funkcjonalność fazy 1, po zakończeniu podstawowych operacji na
+sezonach i wpisach.
 
-Format pliku, walidacja kopii, obsługa niezgodnych wersji i zachowanie
-przy odtwarzaniu istniejącej bazy wymagają doprecyzowania.
+Planowane zasady późniejszej implementacji:
+
+-   eksport do JSON z wersją schematu i metadanymi;
+-   przy odtwarzaniu użytkownik wybiera zastąpienie całej bazy lub
+    scalanie danych;
+-   kopia nieznanej lub nieobsługiwanej wersji jest odrzucana;
+-   format pliku i migracje między wersjami wymagają osobnej decyzji
+    przed implementacją.
 
 ------------------------------------------------------------------------
 
@@ -596,9 +682,21 @@ inspiracje: - Linear; - Notion; - Raycast.
 
 Planowane motywy: - jasny; - ciemny.
 
-Szczegóły nawigacji, układu ekranów, formularzy i zachowania
-responsywnego pozostają do ustalenia. Interfejs powinien uwzględniać
-zarówno Windows Desktop, jak i Android.
+Interfejs MVP powinien obsługiwać polski i angielski. Polska wersja
+językowa jest podstawowa, a angielska musi być dostępna od pierwszego
+release'u.
+
+Minimalny zestaw ekranów MVP:
+
+-   dashboard;
+-   lista i obsługa sezonów;
+-   lista i obsługa wpisów;
+-   statystyki;
+-   ustawienia.
+
+Nawigacja: na Windows przewidziany jest panel boczny, na Androidzie
+dolna nawigacja. Szczegóły układu, formularzy i zachowania
+responsywnego zostaną doprecyzowane podczas implementacji.
 
 ------------------------------------------------------------------------
 
@@ -641,13 +739,21 @@ zarówno Windows Desktop, jak i Android.
 -   Wyjątki są standardowym mechanizmem sygnalizowania błędów.
 -   Operacje I/O są asynchroniczne.
 -   Testy automatyczne koncentrują się na Domain i Application.
--   Wpisy `SeasonStart` i `SeasonEnd` oznaczają pełny zasobnik.
+-   `SeasonStart` oznacza pełny zasobnik albo zapisuje początkową ilość
+    peletu.
+-   `SeasonEnd` oznacza pełny zasobnik po uzupełnieniu.
 -   Zużycie jest wyliczane dynamicznie z wpisów.
+-   Dopuszczone są wpisy wsteczne tylko wewnątrz sezonu.
+-   Dni są unikalne: jeden wpis może być zapisany na jedną datę.
+-   Wpisy z datą przyszłą są niedozwolone.
+-   MVP fazy 1 jest dwujęzyczny: polski i angielski.
+-   MVP zawiera: dashboard, sezony, wpisy, statystyki i ustawienia.
+-   Backup i restore są wyłączone z MVP fazy 1 i planowane jako dalsza
+    funkcjonalność fazy 1, po zakończeniu podstawowych operacji.
 -   Zakupy i zużycie stanowią odrębne obszary domenowe.
 -   W fazie 2 wycena zapasu wykorzystuje średnią ważoną.
 -   Niedobór zapasu nie powoduje tworzenia fikcyjnego zakupu ani
     przypisywania nieznanego kosztu.
--   W fazie 1 przewidziano ręczny eksport i odtwarzanie kopii zapasowej.
 
 ### 12.2. Otwarte kwestie
 
@@ -659,10 +765,10 @@ zatwierdzenie EF Core i Serilog; - konfiguracja aplikacji i zarządzanie
 ustawieniami; - migracje i wersjonowanie lokalnej bazy SQLite; -
 szczegółowy sposób implementacji backupu i restore.
 
-**Faza 1** - szczegółowy model danych i ograniczenia bazy; - nawigacja i
-układ ekranów; - szczegółowy dashboard; - filtry, sortowanie i
-wyszukiwanie historii; - zakres statystyk i wykresów; - szczegóły
-walidacji formularzy; - zasady prezentacji dat i wartości liczbowych.
+**Faza 1** - szczegółowy model danych i ograniczenia bazy; - szczegóły
+formularzy i komunikatów walidacyjnych; - wybór biblioteki wykresów i
+doprecyzowanie kart dashboardu; - szczegóły scenariuszy błędów I/O i
+nieudanych przeliczeń; - polityka migracji lokalnej bazy SQLite.
 
 **Faza 2** - szczegółowy przebieg przeliczania zapasu w sytuacjach
 brzegowych; - prezentacja cen jednostkowych i kosztów niekompletnych; -
@@ -686,6 +792,11 @@ oznaczone jako przyjęte są podstawą dalszego projektowania. Elementy
 opisane jako propozycje lub kwestie otwarte nie powinny być traktowane
 jako ostatecznie zatwierdzone.
 
-Dalsze prace powinny koncentrować się na dokończeniu wspólnych decyzji
-architektonicznych, a następnie na szczegółowym doprecyzowaniu
-funkcjonalności fazy 1.
+Faza 1 ma już doprecyzowane podstawowe zasady domenowe: model sezonu,
+chronologię wpisów, rejestrację uzupełnień, metodę obliczania zużycia,
+dashboard, historię, statystyki i MVP UI.
+
+Następne prace przed implementacją powinny obejmować finalizację stosu
+technologicznego, szczegółowy model danych SQLite, przypadki użycia i
+testy domenowe oraz formularzy interfejsu. Backup i restore pozostają
+poza MVP fazy 1.
