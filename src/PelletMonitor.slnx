@@ -1,0 +1,10 @@
+<Solution>
+  <Project Path="../tests/PelletMonitor.Application.Tests/PelletMonitor.Application.Tests.csproj" />
+  <Project Path="../tests/PelletMonitor.Domain.Tests/PelletMonitor.Domain.Tests.csproj" />
+  <Project Path="PelletMonitor.App.Android/PelletMonitor.App.Android.csproj" />
+  <Project Path="PelletMonitor.App/PelletMonitor.App.csproj" />
+  <Project Path="PelletMonitor.Application/PelletMonitor.Application.csproj" />
+  <Project Path="PelletMonitor.Domain/PelletMonitor.Domain.csproj" />
+  <Project Path="PelletMonitor.Infrastructure/PelletMonitor.Infrastructure.csproj" />
+  <Project Path="PelletMonitor.Presentation/PelletMonitor.Presentation.csproj" />
+</Solution>

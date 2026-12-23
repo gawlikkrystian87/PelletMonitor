@@ -10,3 +10,10 @@ $RECYCLE.BIN/
 
 # Windows shortcuts
 *.lnk
+
+# .NET build outputs
+[Bb]in/
+[Oo]bj/
+.vs/
+*.user
+*.suo
