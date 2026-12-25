@@ -172,9 +172,14 @@ public sealed class SeasonManagementServiceTests
             await Assert.ThrowsAsync<BusinessRuleException>(() =>
                 service.CreateRegularEntryAsync(season.Id, entryDate, int.MaxValue, 2));
 
+            var validEntry = await service.CreateRegularEntryAsync(season.Id, entryDate, 1, 15);
+            await Assert.ThrowsAsync<BusinessRuleException>(() =>
+                service.CreateRegularEntryAsync(season.Id, entryDate, 2, 15));
+
             var storedSeason = await new UnitOfWork(dbContext).Seasons.GetByIdAsync(season.Id);
             Assert.NotNull(storedSeason);
-            Assert.Single(storedSeason.Entries);
+            Assert.Equal(2, storedSeason.Entries.Count);
+            Assert.Contains(storedSeason.Entries, entry => entry.Id == validEntry.Id);
         }
         finally
         {
@@ -213,13 +218,25 @@ public sealed class SeasonManagementServiceTests
             Assert.Equal(3, editedEntry.BagCount);
             Assert.Equal(20, editedEntry.BagWeightKg);
             Assert.Equal(60, editedEntry.TotalKg);
+            var afterEdit = storedSeason.CalculateConsumption(Today());
+            Assert.Equal(90m, afterEdit.TotalConsumptionKg);
+            Assert.Equal(
+                new[] { editedDate, laterDate, endDate },
+                afterEdit.Periods.Select(period => period.EndDate));
 
             await Assert.ThrowsAsync<BusinessRuleException>(() =>
                 service.ChangeRegularEntryAsync(backdated.Id, laterDate, 4, 20));
             await Assert.ThrowsAsync<BusinessRuleException>(() =>
+                service.ChangeRegularEntryAsync(backdated.Id, editedDate, int.MaxValue, 2));
+            await Assert.ThrowsAsync<BusinessRuleException>(() =>
                 service.CreateRegularEntryAsync(season.Id, endDate, 1, 15));
             await Assert.ThrowsAsync<BusinessRuleException>(() =>
                 service.DeleteRegularEntryAsync(backdated.Id, false));
+
+            storedSeason = await new UnitOfWork(dbContext).Seasons.GetByIdAsync(season.Id);
+            Assert.NotNull(storedSeason);
+            Assert.Equal(90m, storedSeason.CalculateConsumption(Today()).TotalConsumptionKg);
+            Assert.Equal(60, storedSeason.Entries.Single(entry => entry.Id == backdated.Id).TotalKg);
 
             await service.DeleteRegularEntryAsync(backdated.Id, true);
             await service.DeleteRegularEntryAsync(later.Id, true);
@@ -230,6 +247,9 @@ public sealed class SeasonManagementServiceTests
                 new[] { RefillEntryType.SeasonStart, RefillEntryType.SeasonEnd },
                 storedSeason.Entries.Select(entry => entry.Type));
             Assert.Equal(endDate, storedSeason.EndDate);
+            var afterDelete = storedSeason.CalculateConsumption(Today());
+            Assert.Equal(15m, afterDelete.TotalConsumptionKg);
+            Assert.Equal(endDate, Assert.Single(afterDelete.Periods).EndDate);
         }
         finally
         {
