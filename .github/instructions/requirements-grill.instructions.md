@@ -14,3 +14,10 @@ When asked to implement work defined by a file in `Requirements/`, run a short d
 - Before editing, briefly restate the agreed scope and any assumptions. If the user has already clearly specified the behavior and there are no material ambiguities, say so and proceed without needless questions.
 
 Keep the interview proportionate to the task. This applies when implementing a requirement, not when merely locating, summarizing, or discussing one.
+
+## Implementation status
+
+After implementing work from a file in `Requirements/`, update that backlog or
+requirement file with an implementation status. Use `**Status:** Zrealizowane`
+when the acceptance criteria are implemented and verified. If verification is
+blocked, leave the status unchanged and report the blocker explicitly.

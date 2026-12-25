@@ -25,3 +25,10 @@ Do not edit implementation files before the interview is complete. If the user e
 Use an interactive ask-user interface when available; otherwise ask in the conversation and wait for the user's answer.
 
 Do not use this flow for a request that only asks to find, explain, or summarize a requirement.
+
+## Implementation status
+
+After implementing work from a file in `Requirements/`, update that backlog or
+requirement file with an implementation status. Use `**Status:** Zrealizowane`
+when the acceptance criteria are implemented and verified. If verification is
+blocked, leave the status unchanged and report the blocker explicitly.
