@@ -19,6 +19,21 @@ public partial class MainViewModel(ISeasonManagementService seasonManagementServ
     public partial ObservableCollection<SeasonEntryViewModel> SelectedEntries { get; set; } = new();
 
     [ObservableProperty]
+    public partial ObservableCollection<SeasonEntryViewModel> HistoryEntries { get; set; } = new();
+
+    [ObservableProperty]
+    public partial ObservableCollection<HistorySeasonFilterViewModel> HistorySeasonOptions { get; set; } = new();
+
+    [ObservableProperty]
+    public partial HistorySeasonFilterViewModel? SelectedHistorySeason { get; set; }
+
+    [ObservableProperty]
+    public partial SeasonEntryViewModel? SelectedHistoryEntry { get; set; }
+
+    [ObservableProperty]
+    public partial bool HistoryTimelineVisible { get; set; }
+
+    [ObservableProperty]
     public partial Season? SelectedSeason { get; set; }
 
     [ObservableProperty]
@@ -346,6 +361,18 @@ public partial class MainViewModel(ISeasonManagementService seasonManagementServ
         });
     }
 
+    [RelayCommand]
+    private void ShowHistoryTable()
+    {
+        HistoryTimelineVisible = false;
+    }
+
+    [RelayCommand]
+    private void ShowHistoryTimeline()
+    {
+        HistoryTimelineVisible = true;
+    }
+
     partial void OnSelectedSeasonChanged(Season? value)
     {
         SelectedEntry = null;
@@ -366,7 +393,25 @@ public partial class MainViewModel(ISeasonManagementService seasonManagementServ
         EditSeasonIsFull = startEntry?.IsHopperFull ?? false;
         EditSeasonInitialQuantity = EditSeasonIsFull ? string.Empty : startEntry?.InitialQuantityKg.ToString(CultureInfo.CurrentCulture) ?? "0";
         SelectedEntries = new ObservableCollection<SeasonEntryViewModel>(
-            value.Entries.OrderBy(entry => entry.Date).Select(SeasonEntryViewModel.From));
+            value.Entries.OrderBy(entry => entry.Date).Select(entry => SeasonEntryViewModel.From(value, entry)));
+    }
+
+    partial void OnSelectedHistorySeasonChanged(HistorySeasonFilterViewModel? value)
+    {
+        SelectedEntry = null;
+        SelectedHistoryEntry = null;
+        RefreshHistoryEntries();
+    }
+
+    partial void OnSelectedHistoryEntryChanged(SeasonEntryViewModel? value)
+    {
+        if (value is null)
+        {
+            return;
+        }
+
+        SelectedSeason = Seasons.Single(season => season.Id == value.SeasonId);
+        SelectedEntry = SelectedEntries.Single(entry => entry.EntryId == value.EntryId);
     }
 
     partial void OnSelectedEntryChanged(SeasonEntryViewModel? value)
@@ -396,6 +441,10 @@ public partial class MainViewModel(ISeasonManagementService seasonManagementServ
         {
             _currentHopperId = null;
             Seasons.Clear();
+            HistoryEntries.Clear();
+            HistorySeasonOptions.Clear();
+            SelectedHistorySeason = null;
+            SelectedHistoryEntry = null;
             SelectedSeason = null;
             NoSeasonsVisible = false;
             UpdateDashboard(Array.Empty<Season>(), DateOnly.FromDateTime(DateTime.UtcNow));
@@ -408,10 +457,32 @@ public partial class MainViewModel(ISeasonManagementService seasonManagementServ
         NewRegularBagWeight = DefaultBagWeight;
         CloseSeasonBagWeight = DefaultBagWeight;
         var seasons = await seasonManagementService.GetSeasonsAsync(_currentHopperId.Value);
+        SelectedHistoryEntry = null;
         Seasons = new ObservableCollection<Season>(seasons);
+        var selectedHistorySeasonId = SelectedHistorySeason?.SeasonId;
+        HistorySeasonOptions = new ObservableCollection<HistorySeasonFilterViewModel>(
+            new[]
+            {
+                new HistorySeasonFilterViewModel(null, UiText.AllSeasons)
+            }.Concat(seasons.Select(season =>
+                new HistorySeasonFilterViewModel(season.Id, season.Name))));
+        SelectedHistorySeason = HistorySeasonOptions.FirstOrDefault(
+            option => option.SeasonId == selectedHistorySeasonId) ?? HistorySeasonOptions.First();
+        RefreshHistoryEntries();
         NoSeasonsVisible = seasons.Count == 0;
         UpdateDashboard(seasons, DateOnly.FromDateTime(DateTime.UtcNow));
         SelectedSeason = seasons.FirstOrDefault(season => season.Id == currentSeasonId) ?? seasons.LastOrDefault();
+    }
+
+    private void RefreshHistoryEntries()
+    {
+        var selectedSeasonId = SelectedHistorySeason?.SeasonId;
+        HistoryEntries = new ObservableCollection<SeasonEntryViewModel>(
+            Seasons
+                .Where(season => selectedSeasonId is null || season.Id == selectedSeasonId)
+                .SelectMany(season => season.Entries.Select(entry => SeasonEntryViewModel.From(season, entry)))
+                .OrderByDescending(entry => entry.Date, StringComparer.Ordinal)
+                .ThenBy(entry => entry.SeasonName, StringComparer.CurrentCulture));
     }
 
     private void UpdateDashboard(IReadOnlyList<Season> seasons, DateOnly today)

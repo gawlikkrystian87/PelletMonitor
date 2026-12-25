@@ -51,6 +51,12 @@ public static class UiText
     public static string DeleteSeason => Get(nameof(DeleteSeason));
     public static string ConfirmDelete => Get(nameof(ConfirmDelete));
     public static string Entries => Get(nameof(Entries));
+    public static string RefillHistory => Get(nameof(RefillHistory));
+    public static string AllSeasons => Get(nameof(AllSeasons));
+    public static string TableView => Get(nameof(TableView));
+    public static string TimelineView => Get(nameof(TimelineView));
+    public static string Season => Get(nameof(Season));
+    public static string EntryType => Get(nameof(EntryType));
     public static string Active => Get(nameof(Active));
     public static string Closed => Get(nameof(Closed));
     public static string Error => Get(nameof(Error));

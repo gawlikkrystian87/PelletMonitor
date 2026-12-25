@@ -47,6 +47,12 @@
   <data name="DeleteSeason" xml:space="preserve"><value>Usuń sezon</value></data>
   <data name="ConfirmDelete" xml:space="preserve"><value>Potwierdzam usunięcie tego sezonu i wszystkich wpisów</value></data>
   <data name="Entries" xml:space="preserve"><value>Wpisy</value></data>
+  <data name="RefillHistory" xml:space="preserve"><value>Historia uzupełnień</value></data>
+  <data name="AllSeasons" xml:space="preserve"><value>Wszystkie sezony</value></data>
+  <data name="TableView" xml:space="preserve"><value>Tabela</value></data>
+  <data name="TimelineView" xml:space="preserve"><value>Oś czasu</value></data>
+  <data name="Season" xml:space="preserve"><value>Sezon</value></data>
+  <data name="EntryType" xml:space="preserve"><value>Typ</value></data>
   <data name="Active" xml:space="preserve"><value>Aktywny</value></data>
   <data name="Closed" xml:space="preserve"><value>Zamknięty</value></data>
   <data name="Error" xml:space="preserve"><value>Operacja nie powiodła się</value></data>
