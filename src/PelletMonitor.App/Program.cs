@@ -24,6 +24,10 @@ sealed class Program
         {
             using var host = CreateHost(args);
             host.Start();
+            using var scope = host.Services.CreateScope();
+            Presentation.App.MainViewModelFactory = () =>
+                new Presentation.ViewModels.MainViewModel(
+                    scope.ServiceProvider.GetRequiredService<ISeasonManagementService>());
             BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
         }
         catch (BusinessRuleException exception)
@@ -52,6 +56,7 @@ sealed class Program
         builder.Services.AddDbContext<PelletMonitorDbContext>(options =>
             options.UseSqlite($"Data Source={databasePath}"));
         builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
+        builder.Services.AddScoped<ISeasonManagementService, SeasonManagementService>();
         var host = builder.Build();
 
         using var scope = host.Services.CreateScope();

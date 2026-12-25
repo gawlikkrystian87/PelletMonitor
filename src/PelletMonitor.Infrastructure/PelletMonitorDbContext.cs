@@ -61,6 +61,7 @@ public sealed class PelletMonitorDbContext : DbContext
             entity.Property(entry => entry.BagCount).IsRequired();
             entity.Property(entry => entry.BagWeightKg).IsRequired();
             entity.Property(entry => entry.InitialQuantityKg).IsRequired();
+            entity.Property(entry => entry.IsHopperFull).IsRequired();
             entity.Property(entry => entry.TotalKg).IsRequired();
 
             entity.HasIndex(entry => new { entry.SeasonId, entry.Date }).IsUnique();

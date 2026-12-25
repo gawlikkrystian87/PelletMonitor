@@ -3,16 +3,146 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="using:PelletMonitor.Presentation.ViewModels"
+             xmlns:domain="using:PelletMonitor.Domain"
+             xmlns:local="using:PelletMonitor.Presentation"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              x:Class="PelletMonitor.Presentation.Views.MainView"
              x:DataType="vm:MainViewModel">
-    <Design.DataContext>
-        <!-- This only sets the DataContext for the previewer in an IDE,
-             to set the actual DataContext for runtime, set the DataContext property in code (look at App.axaml.cs) -->
-        <vm:MainViewModel />
-    </Design.DataContext>
+    <ScrollViewer>
+        <StackPanel MaxWidth="900"
+                    Margin="20"
+                    Spacing="16"
+                    HorizontalAlignment="Center">
+            <TextBlock Text="{Binding ErrorMessage}"
+                       Foreground="Red"
+                       TextWrapping="Wrap" />
 
-    <TextBox Text="{Binding Greeting}"
-             HorizontalAlignment="Center"
-             VerticalAlignment="Center" />
+            <StackPanel IsVisible="{Binding HopperSetupNeeded}" Spacing="12">
+                <TextBlock Text="{x:Static local:UiText.SetupHeading}"
+                           FontSize="24"
+                           FontWeight="Bold" />
+                <TextBlock Text="{x:Static local:UiText.HopperName}" />
+                <TextBox Text="{Binding HopperNameInput}" />
+                <TextBlock Text="{x:Static local:UiText.CapacityKg}" />
+                <TextBox Text="{Binding HopperCapacityInput}" />
+                <Button Content="{x:Static local:UiText.CreateHopper}"
+                        Command="{Binding CreateHopperCommand}"
+                        HorizontalAlignment="Left" />
+            </StackPanel>
+
+            <StackPanel IsVisible="{Binding HopperManagementVisible}" Spacing="16">
+                <TextBlock Text="{x:Static local:UiText.SeasonManagement}"
+                           FontSize="24"
+                           FontWeight="Bold" />
+
+                <Border Padding="12" BorderThickness="1" BorderBrush="Gray">
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="{x:Static local:UiText.NewSeason}"
+                                   FontSize="18"
+                                   FontWeight="Bold" />
+                        <TextBlock Text="{x:Static local:UiText.StartDate}" />
+                        <TextBox Text="{Binding NewSeasonStartDate}" MaxLength="10" />
+                        <CheckBox Content="{x:Static local:UiText.FullHopper}"
+                                  IsChecked="{Binding NewSeasonIsFull}" />
+                        <TextBlock Text="{x:Static local:UiText.InitialQuantity}" />
+                        <TextBox Text="{Binding NewSeasonInitialQuantity}"
+                                 IsEnabled="{Binding !NewSeasonIsFull}" />
+                        <Button Content="{x:Static local:UiText.CreateSeason}"
+                                Command="{Binding CreateSeasonCommand}"
+                                HorizontalAlignment="Left" />
+                    </StackPanel>
+                </Border>
+
+                <TextBlock Text="{x:Static local:UiText.Seasons}"
+                           FontSize="18"
+                           FontWeight="Bold" />
+                <TextBlock Text="{x:Static local:UiText.NoSeasons}"
+                           IsVisible="{Binding NoSeasonsVisible}" />
+                <ListBox ItemsSource="{Binding Seasons}"
+                         SelectedItem="{Binding SelectedSeason}"
+                         MaxHeight="180">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="domain:Season">
+                            <StackPanel Orientation="Horizontal" Spacing="12">
+                                <TextBlock Text="{Binding Name}" FontWeight="Bold" />
+                                <TextBlock Text="{Binding StartDate}" />
+                                <TextBlock Text="{x:Static local:UiText.Active}"
+                                           IsVisible="{Binding IsActive}" />
+                                <TextBlock Text="{x:Static local:UiText.Closed}"
+                                           IsVisible="{Binding !IsActive}" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+
+                <StackPanel IsVisible="{Binding HasSelectedSeason}" Spacing="12">
+                    <Border Padding="12" BorderThickness="1" BorderBrush="Gray">
+                        <StackPanel Spacing="8">
+                            <StackPanel IsVisible="{Binding SelectedSeasonActive}" Spacing="8">
+                                <TextBlock Text="{x:Static local:UiText.CloseSeason}"
+                                           FontSize="18"
+                                           FontWeight="Bold" />
+                                <TextBlock Text="{x:Static local:UiText.EndDate}" />
+                                <TextBox Text="{Binding CloseSeasonEndDate}" MaxLength="10" />
+                                <TextBlock Text="{x:Static local:UiText.BagCount}" />
+                                <TextBox Text="{Binding CloseSeasonBagCount}" />
+                                <TextBlock Text="{x:Static local:UiText.BagWeightKg}" />
+                                <TextBox Text="{Binding CloseSeasonBagWeight}" />
+                                <Button Content="{x:Static local:UiText.Close}"
+                                        Command="{Binding CloseSeasonCommand}"
+                                        HorizontalAlignment="Left" />
+                            </StackPanel>
+
+                            <TextBlock Text="{x:Static local:UiText.EditStart}"
+                                       FontSize="18"
+                                       FontWeight="Bold" />
+                            <TextBlock Text="{x:Static local:UiText.StartDate}" />
+                            <TextBox Text="{Binding EditSeasonStartDate}" MaxLength="10" />
+                            <CheckBox Content="{x:Static local:UiText.FullHopper}"
+                                      IsChecked="{Binding EditSeasonIsFull}" />
+                            <TextBlock Text="{x:Static local:UiText.InitialQuantity}" />
+                            <TextBox Text="{Binding EditSeasonInitialQuantity}"
+                                     IsEnabled="{Binding !EditSeasonIsFull}" />
+                            <Button Content="{x:Static local:UiText.SaveStart}"
+                                    Command="{Binding SaveSeasonStartCommand}"
+                                    HorizontalAlignment="Left" />
+
+                            <StackPanel IsVisible="{Binding SelectedSeasonClosed}" Spacing="8">
+                                <TextBlock Text="{x:Static local:UiText.EditEnd}"
+                                           FontSize="18"
+                                           FontWeight="Bold" />
+                                <TextBlock Text="{x:Static local:UiText.EndDate}" />
+                                <TextBox Text="{Binding EditSeasonEndDate}" MaxLength="10" />
+                                <Button Content="{x:Static local:UiText.SaveEndDate}"
+                                        Command="{Binding SaveSeasonEndDateCommand}"
+                                        HorizontalAlignment="Left" />
+                            </StackPanel>
+
+                            <TextBlock Text="{x:Static local:UiText.Entries}"
+                                       FontSize="18"
+                                       FontWeight="Bold" />
+                            <ItemsControl ItemsSource="{Binding SelectedEntries}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:SeasonEntryViewModel">
+                                        <StackPanel Orientation="Horizontal" Spacing="12">
+                                            <TextBlock Text="{Binding Date}" />
+                                            <TextBlock Text="{Binding Type}" />
+                                            <TextBlock Text="{Binding Amount}" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <CheckBox Content="{x:Static local:UiText.ConfirmDelete}"
+                                      IsChecked="{Binding ConfirmDelete}" />
+                            <Button Content="{x:Static local:UiText.DeleteSeason}"
+                                    Command="{Binding DeleteSeasonCommand}"
+                                    IsEnabled="{Binding ConfirmDelete}"
+                                    HorizontalAlignment="Left" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
 </UserControl>

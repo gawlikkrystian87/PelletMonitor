@@ -51,11 +51,11 @@ public sealed class SeasonRepository(PelletMonitorDbContext dbContext) : ISeason
 
     public void Update(Season entity)
     {
-        dbContext.Seasons.Update(entity);
+        dbContext.Entry(entity).State = EntityState.Modified;
     }
 
     public void Remove(Season entity)
     {
-        dbContext.Seasons.Remove(entity);
+        dbContext.Entry(entity).State = EntityState.Deleted;
     }
 }

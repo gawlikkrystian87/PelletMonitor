@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="AppTitle" xml:space="preserve"><value>Pellet Monitor</value></data>
+  <data name="SetupHeading" xml:space="preserve"><value>Skonfiguruj zasobnik</value></data>
+  <data name="HopperName" xml:space="preserve"><value>Nazwa zasobnika</value></data>
+  <data name="CapacityKg" xml:space="preserve"><value>Pojemność (kg)</value></data>
+  <data name="CreateHopper" xml:space="preserve"><value>Zapisz zasobnik</value></data>
+  <data name="SeasonManagement" xml:space="preserve"><value>Zarządzanie sezonami</value></data>
+  <data name="NewSeason" xml:space="preserve"><value>Nowy sezon</value></data>
+  <data name="StartDate" xml:space="preserve"><value>Data rozpoczęcia</value></data>
+  <data name="FullHopper" xml:space="preserve"><value>Zasobnik jest pełny</value></data>
+  <data name="InitialQuantity" xml:space="preserve"><value>Ilość początkowa (kg)</value></data>
+  <data name="CreateSeason" xml:space="preserve"><value>Utwórz sezon</value></data>
+  <data name="Seasons" xml:space="preserve"><value>Sezony</value></data>
+  <data name="SelectSeason" xml:space="preserve"><value>Wybierz sezon</value></data>
+  <data name="CloseSeason" xml:space="preserve"><value>Zamknij sezon</value></data>
+  <data name="EndDate" xml:space="preserve"><value>Data zakończenia</value></data>
+  <data name="BagCount" xml:space="preserve"><value>Liczba worków</value></data>
+  <data name="BagWeightKg" xml:space="preserve"><value>Waga worka (kg)</value></data>
+  <data name="Close" xml:space="preserve"><value>Zamknij</value></data>
+  <data name="EditStart" xml:space="preserve"><value>Edytuj rozpoczęcie sezonu</value></data>
+  <data name="SaveStart" xml:space="preserve"><value>Zapisz rozpoczęcie</value></data>
+  <data name="EditEnd" xml:space="preserve"><value>Edytuj zakończenie sezonu</value></data>
+  <data name="SaveEndDate" xml:space="preserve"><value>Zapisz datę zakończenia</value></data>
+  <data name="DeleteSeason" xml:space="preserve"><value>Usuń sezon</value></data>
+  <data name="ConfirmDelete" xml:space="preserve"><value>Potwierdzam usunięcie tego sezonu i wszystkich wpisów</value></data>
+  <data name="Entries" xml:space="preserve"><value>Wpisy</value></data>
+  <data name="Active" xml:space="preserve"><value>Aktywny</value></data>
+  <data name="Closed" xml:space="preserve"><value>Zamknięty</value></data>
+  <data name="Error" xml:space="preserve"><value>Operacja nie powiodła się</value></data>
+  <data name="NoSeasons" xml:space="preserve"><value>Brak sezonów.</value></data>
+  <data name="SeasonStart" xml:space="preserve"><value>Rozpoczęcie sezonu</value></data>
+  <data name="Regular" xml:space="preserve"><value>Uzupełnienie</value></data>
+  <data name="SeasonEnd" xml:space="preserve"><value>Zakończenie sezonu</value></data>
+  <data name="Kg" xml:space="preserve"><value>kg</value></data>
+</root>
