@@ -36,6 +36,19 @@ public sealed class HopperSeasonAndRefillEntryTests
             15));
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public void RegularEntryRejectsInvalidBagWeight(int bagWeightKg)
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => RefillEntry.Regular(
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-1),
+            1,
+            bagWeightKg));
+    }
+
     [Fact]
     public void RefillEntryRejectsFutureDate()
     {
