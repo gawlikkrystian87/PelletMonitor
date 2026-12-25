@@ -60,6 +60,42 @@ public sealed class Season
 
     public bool IsActive => EndDate is null;
 
+    public SeasonConsumption CalculateConsumption(DateOnly asOfDate)
+    {
+        if (asOfDate > DateOnly.FromDateTime(DateTime.UtcNow))
+        {
+            throw new ArgumentOutOfRangeException(nameof(asOfDate), "Calculation date cannot be in the future.");
+        }
+
+        var startEntry = _entries.SingleOrDefault(entry => entry.Type == RefillEntryType.SeasonStart)
+            ?? throw new InvalidOperationException("The season has no SeasonStart entry.");
+        var calculationEndDate = EndDate ?? (asOfDate < StartDate ? StartDate : asOfDate);
+        var periods = new List<ConsumptionPeriod>();
+        var previousDate = startEntry.Date;
+        foreach (var entry in _entries
+                     .Where(entry =>
+                         (entry.Type is RefillEntryType.Regular or RefillEntryType.SeasonEnd) &&
+                         entry.Date <= calculationEndDate)
+                     .OrderBy(entry => entry.Date))
+        {
+            if (entry.Date <= previousDate)
+            {
+                throw new InvalidOperationException("Consumption entries must follow SeasonStart chronologically.");
+            }
+
+            periods.Add(new ConsumptionPeriod(previousDate, entry.Date, entry.TotalKg));
+            previousDate = entry.Date;
+        }
+
+        var totalConsumptionKg = periods.Sum(period => period.ConsumptionKg);
+        var elapsedDays = calculationEndDate.DayNumber - startEntry.Date.DayNumber;
+        var averageDailyConsumptionKg = elapsedDays > 0
+            ? totalConsumptionKg / elapsedDays
+            : (decimal?)null;
+
+        return new SeasonConsumption(periods, totalConsumptionKg, averageDailyConsumptionKg);
+    }
+
     public void AddEntry(RefillEntry entry)
     {
         if (entry.SeasonId != Id)

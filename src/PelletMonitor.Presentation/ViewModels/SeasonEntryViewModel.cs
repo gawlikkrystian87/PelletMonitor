@@ -49,8 +49,8 @@ public sealed class SeasonEntryViewModel
         var amount = entry.Type == RefillEntryType.SeasonStart
             ? entry.IsHopperFull
                 ? UiText.FullHopper
-                : $"{entry.InitialQuantityKg.ToString(CultureInfo.CurrentCulture)} {UiText.Kg}"
-            : $"{entry.TotalKg.ToString(CultureInfo.CurrentCulture)} {UiText.Kg}";
+                : $"{NumericTextFormatter.Format(entry.InitialQuantityKg)} {UiText.Kg}"
+            : $"{NumericTextFormatter.Format(entry.TotalKg)} {UiText.Kg}";
 
         return new SeasonEntryViewModel(
             entry.Id,
