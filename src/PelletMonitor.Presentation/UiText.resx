@@ -11,6 +11,11 @@
   <data name="CreateHopper" xml:space="preserve"><value>Save hopper</value></data>
   <data name="SeasonManagement" xml:space="preserve"><value>Season management</value></data>
   <data name="Dashboard" xml:space="preserve"><value>Dashboard</value></data>
+  <data name="NavigationDashboard" xml:space="preserve"><value>Home</value></data>
+  <data name="NavigationSeasons" xml:space="preserve"><value>Seasons</value></data>
+  <data name="NavigationEntries" xml:space="preserve"><value>Entries</value></data>
+  <data name="NavigationStatistics" xml:space="preserve"><value>Stats</value></data>
+  <data name="NavigationSettings" xml:space="preserve"><value>Settings</value></data>
   <data name="CurrentSeason" xml:space="preserve"><value>Current season</value></data>
   <data name="TotalConsumption" xml:space="preserve"><value>Total consumption</value></data>
   <data name="AverageDailyConsumption" xml:space="preserve"><value>Average daily consumption</value></data>

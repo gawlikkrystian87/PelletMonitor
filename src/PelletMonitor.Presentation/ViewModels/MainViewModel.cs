@@ -36,7 +36,7 @@ public partial class MainViewModel(ISeasonManagementService seasonManagementServ
     public partial SeasonEntryViewModel? SelectedHistoryEntry { get; set; }
 
     [ObservableProperty]
-    public partial bool HistoryTimelineVisible { get; set; }
+    public partial bool HistoryTimelineVisible { get; set; } = OperatingSystem.IsAndroid();
 
     [ObservableProperty]
     public partial Season? SelectedSeason { get; set; }
@@ -177,6 +177,30 @@ public partial class MainViewModel(ISeasonManagementService seasonManagementServ
     public partial bool HopperManagementVisible { get; set; }
 
     [ObservableProperty]
+    public partial MainScreen CurrentScreen { get; set; } = MainScreen.Dashboard;
+
+    [ObservableProperty]
+    public partial bool DashboardScreenVisible { get; set; } = true;
+
+    [ObservableProperty]
+    public partial bool SeasonsScreenVisible { get; set; }
+
+    [ObservableProperty]
+    public partial bool EntriesScreenVisible { get; set; }
+
+    [ObservableProperty]
+    public partial bool StatisticsScreenVisible { get; set; }
+
+    [ObservableProperty]
+    public partial bool SettingsScreenVisible { get; set; }
+
+    [ObservableProperty]
+    public partial bool SelectedSeasonDetailsVisible { get; set; }
+
+    [ObservableProperty]
+    public partial bool EntryManagementVisible { get; set; }
+
+    [ObservableProperty]
     public partial bool HasSelectedSeason { get; set; }
 
     [ObservableProperty]
@@ -190,6 +214,14 @@ public partial class MainViewModel(ISeasonManagementService seasonManagementServ
 
     [ObservableProperty]
     public partial string ErrorMessage { get; set; } = string.Empty;
+
+    public bool IsAndroid => OperatingSystem.IsAndroid();
+
+    public bool IsDesktop => !IsAndroid;
+
+    public bool ShowDesktopNavigation => IsDesktop && HopperManagementVisible;
+
+    public bool ShowAndroidNavigation => IsAndroid && HopperManagementVisible;
 
     public async Task InitializeAsync()
     {
@@ -213,6 +245,41 @@ public partial class MainViewModel(ISeasonManagementService seasonManagementServ
         {
             SetError(exception);
         }
+        catch (Exception exception)
+        {
+            PelletMonitor.Presentation.App.LogUnexpectedException(exception);
+            SetError(exception);
+        }
+    }
+
+    [RelayCommand]
+    private void NavigateToDashboard()
+    {
+        CurrentScreen = MainScreen.Dashboard;
+    }
+
+    [RelayCommand]
+    private void NavigateToSeasons()
+    {
+        CurrentScreen = MainScreen.Seasons;
+    }
+
+    [RelayCommand]
+    private void NavigateToEntries()
+    {
+        CurrentScreen = MainScreen.Entries;
+    }
+
+    [RelayCommand]
+    private void NavigateToStatistics()
+    {
+        CurrentScreen = MainScreen.Statistics;
+    }
+
+    [RelayCommand]
+    private void NavigateToSettings()
+    {
+        CurrentScreen = MainScreen.Settings;
     }
 
     [RelayCommand]
@@ -459,6 +526,11 @@ public partial class MainViewModel(ISeasonManagementService seasonManagementServ
         {
             SetError(exception);
         }
+        catch (Exception exception)
+        {
+            PelletMonitor.Presentation.App.LogUnexpectedException(exception);
+            SetError(exception);
+        }
     }
 
     partial void OnSelectedSeasonChanged(Season? value)
@@ -482,6 +554,22 @@ public partial class MainViewModel(ISeasonManagementService seasonManagementServ
         EditSeasonInitialQuantity = EditSeasonIsFull ? string.Empty : startEntry?.InitialQuantityKg.ToString(CultureInfo.CurrentCulture) ?? "0";
         SelectedEntries = new ObservableCollection<SeasonEntryViewModel>(
             value.Entries.OrderBy(entry => entry.Date).Select(entry => SeasonEntryViewModel.From(value, entry)));
+    }
+
+    partial void OnCurrentScreenChanged(MainScreen value)
+    {
+        UpdateScreenVisibility();
+    }
+
+    partial void OnHasSelectedSeasonChanged(bool value)
+    {
+        UpdateScreenVisibility();
+    }
+
+    partial void OnHopperManagementVisibleChanged(bool value)
+    {
+        OnPropertyChanged(nameof(ShowDesktopNavigation));
+        OnPropertyChanged(nameof(ShowAndroidNavigation));
     }
 
     partial void OnSelectedHistorySeasonChanged(HistorySeasonFilterViewModel? value)
@@ -607,6 +695,17 @@ public partial class MainViewModel(ISeasonManagementService seasonManagementServ
                 maximumSeasonConsumptionKg)));
     }
 
+    private void UpdateScreenVisibility()
+    {
+        DashboardScreenVisible = CurrentScreen == MainScreen.Dashboard;
+        SeasonsScreenVisible = CurrentScreen == MainScreen.Seasons;
+        EntriesScreenVisible = CurrentScreen == MainScreen.Entries;
+        StatisticsScreenVisible = CurrentScreen == MainScreen.Statistics;
+        SettingsScreenVisible = CurrentScreen == MainScreen.Settings;
+        SelectedSeasonDetailsVisible = HasSelectedSeason && SeasonsScreenVisible;
+        EntryManagementVisible = HasSelectedSeason && EntriesScreenVisible;
+    }
+
     private void RefreshHistoryEntries()
     {
         var selectedSeasonId = SelectedHistorySeason?.SeasonId;
@@ -691,6 +790,11 @@ public partial class MainViewModel(ISeasonManagementService seasonManagementServ
         }
         catch (InvalidOperationException exception)
         {
+            SetError(exception);
+        }
+        catch (Exception exception)
+        {
+            PelletMonitor.Presentation.App.LogUnexpectedException(exception);
             SetError(exception);
         }
     }

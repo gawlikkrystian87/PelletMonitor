@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
@@ -9,6 +10,14 @@ namespace PelletMonitor.Presentation;
 public partial class App : Avalonia.Application
 {
     public static Func<MainViewModel>? MainViewModelFactory { get; set; }
+
+    public static Action<Exception> UnexpectedExceptionLogger { get; set; } =
+        exception => Trace.TraceError(exception.ToString());
+
+    public static void LogUnexpectedException(Exception exception)
+    {
+        UnexpectedExceptionLogger(exception);
+    }
 
     public override void Initialize()
     {

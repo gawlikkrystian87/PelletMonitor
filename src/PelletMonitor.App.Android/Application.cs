@@ -21,6 +21,8 @@ namespace PelletMonitor.App.Android
         public override void OnCreate()
         {
             base.OnCreate();
+            Presentation.App.UnexpectedExceptionLogger = exception =>
+                Android.Util.Log.Error("PelletMonitor", exception.ToString());
 
             var directory = FilesDir?.AbsolutePath
                 ?? ApplicationContext?.CacheDir?.AbsolutePath
