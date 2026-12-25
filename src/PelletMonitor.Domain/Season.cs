@@ -190,6 +190,46 @@ public sealed class Season
         _entries.Sort((left, right) => left.Date.CompareTo(right.Date));
     }
 
+    public void ChangeRegularEntry(Guid entryId, DateOnly date, int bagCount, int bagWeightKg)
+    {
+        var entry = _entries.SingleOrDefault(existing => existing.Id == entryId)
+            ?? throw new InvalidOperationException("The selected entry does not belong to this season.");
+        if (entry.Type != RefillEntryType.Regular)
+        {
+            throw new InvalidOperationException("Only a Regular entry can be edited.");
+        }
+
+        if (_entries.Any(existing => existing.Id != entryId && existing.Date == date))
+        {
+            throw new InvalidOperationException("Only one refill entry is allowed per date.");
+        }
+
+        if (date <= StartDate)
+        {
+            throw new InvalidOperationException("A Regular entry must be later than SeasonStart.");
+        }
+
+        if (EndDate.HasValue && date >= EndDate.Value)
+        {
+            throw new InvalidOperationException("A Regular entry must precede SeasonEnd.");
+        }
+
+        entry.ChangeRegular(date, bagCount, bagWeightKg);
+        _entries.Sort((left, right) => left.Date.CompareTo(right.Date));
+    }
+
+    public void RemoveRegularEntry(Guid entryId)
+    {
+        var entry = _entries.SingleOrDefault(existing => existing.Id == entryId)
+            ?? throw new InvalidOperationException("The selected entry does not belong to this season.");
+        if (entry.Type != RefillEntryType.Regular)
+        {
+            throw new InvalidOperationException("Only a Regular entry can be removed.");
+        }
+
+        _entries.Remove(entry);
+    }
+
     public void ChangeInitialState(int initialQuantityKg, bool isHopperFull)
     {
         var startEntry = _entries.SingleOrDefault(entry => entry.Type == RefillEntryType.SeasonStart)

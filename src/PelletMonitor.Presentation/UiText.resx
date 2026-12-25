@@ -21,6 +21,13 @@
   <data name="EndDate" xml:space="preserve"><value>End date</value></data>
   <data name="BagCount" xml:space="preserve"><value>Bag count</value></data>
   <data name="BagWeightKg" xml:space="preserve"><value>Bag weight (kg)</value></data>
+  <data name="DefaultBagWeight" xml:space="preserve"><value>Default bag weight</value></data>
+  <data name="SaveDefaultBagWeight" xml:space="preserve"><value>Save default bag weight</value></data>
+  <data name="AddRegular" xml:space="preserve"><value>Add refill</value></data>
+  <data name="SaveRegular" xml:space="preserve"><value>Save refill</value></data>
+  <data name="EditRegular" xml:space="preserve"><value>Edit refill</value></data>
+  <data name="DeleteRegular" xml:space="preserve"><value>Delete refill</value></data>
+  <data name="ConfirmDeleteRegular" xml:space="preserve"><value>I confirm deleting this refill</value></data>
   <data name="Close" xml:space="preserve"><value>Close</value></data>
   <data name="EditStart" xml:space="preserve"><value>Edit season start</value></data>
   <data name="SaveStart" xml:space="preserve"><value>Save start</value></data>

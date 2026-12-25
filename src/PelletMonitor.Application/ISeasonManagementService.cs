@@ -10,6 +10,12 @@ public interface ISeasonManagementService
         Guid hopperId,
         CancellationToken cancellationToken = default);
 
+    Task<int> GetDefaultBagWeightKgAsync(CancellationToken cancellationToken = default);
+
+    Task ChangeDefaultBagWeightKgAsync(
+        int bagWeightKg,
+        CancellationToken cancellationToken = default);
+
     Task<Hopper> CreateHopperAsync(
         string name,
         int capacityKg,
@@ -27,6 +33,25 @@ public interface ISeasonManagementService
         DateOnly endDate,
         int bagCount,
         int bagWeightKg,
+        CancellationToken cancellationToken = default);
+
+    Task<RefillEntry> CreateRegularEntryAsync(
+        Guid seasonId,
+        DateOnly date,
+        int bagCount,
+        int? bagWeightKg = null,
+        CancellationToken cancellationToken = default);
+
+    Task ChangeRegularEntryAsync(
+        Guid entryId,
+        DateOnly date,
+        int bagCount,
+        int bagWeightKg,
+        CancellationToken cancellationToken = default);
+
+    Task DeleteRegularEntryAsync(
+        Guid entryId,
+        bool confirmed,
         CancellationToken cancellationToken = default);
 
     Task ChangeSeasonStartAsync(

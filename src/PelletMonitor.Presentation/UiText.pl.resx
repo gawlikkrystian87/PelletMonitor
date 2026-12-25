@@ -21,6 +21,13 @@
   <data name="EndDate" xml:space="preserve"><value>Data zakończenia</value></data>
   <data name="BagCount" xml:space="preserve"><value>Liczba worków</value></data>
   <data name="BagWeightKg" xml:space="preserve"><value>Waga worka (kg)</value></data>
+  <data name="DefaultBagWeight" xml:space="preserve"><value>Domyślna waga worka</value></data>
+  <data name="SaveDefaultBagWeight" xml:space="preserve"><value>Zapisz domyślną wagę worka</value></data>
+  <data name="AddRegular" xml:space="preserve"><value>Dodaj uzupełnienie</value></data>
+  <data name="SaveRegular" xml:space="preserve"><value>Zapisz uzupełnienie</value></data>
+  <data name="EditRegular" xml:space="preserve"><value>Edytuj uzupełnienie</value></data>
+  <data name="DeleteRegular" xml:space="preserve"><value>Usuń uzupełnienie</value></data>
+  <data name="ConfirmDeleteRegular" xml:space="preserve"><value>Potwierdzam usunięcie tego uzupełnienia</value></data>
   <data name="Close" xml:space="preserve"><value>Zamknij</value></data>
   <data name="EditStart" xml:space="preserve"><value>Edytuj rozpoczęcie sezonu</value></data>
   <data name="SaveStart" xml:space="preserve"><value>Zapisz rozpoczęcie</value></data>

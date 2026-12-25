@@ -25,6 +25,13 @@ public static class UiText
     public static string EndDate => Get(nameof(EndDate));
     public static string BagCount => Get(nameof(BagCount));
     public static string BagWeightKg => Get(nameof(BagWeightKg));
+    public static string DefaultBagWeight => Get(nameof(DefaultBagWeight));
+    public static string SaveDefaultBagWeight => Get(nameof(SaveDefaultBagWeight));
+    public static string AddRegular => Get(nameof(AddRegular));
+    public static string SaveRegular => Get(nameof(SaveRegular));
+    public static string EditRegular => Get(nameof(EditRegular));
+    public static string DeleteRegular => Get(nameof(DeleteRegular));
+    public static string ConfirmDeleteRegular => Get(nameof(ConfirmDeleteRegular));
     public static string Close => Get(nameof(Close));
     public static string EditStart => Get(nameof(EditStart));
     public static string SaveStart => Get(nameof(SaveStart));
