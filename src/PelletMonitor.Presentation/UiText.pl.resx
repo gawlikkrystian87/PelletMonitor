@@ -10,6 +10,17 @@
   <data name="CapacityKg" xml:space="preserve"><value>Pojemność (kg)</value></data>
   <data name="CreateHopper" xml:space="preserve"><value>Zapisz zasobnik</value></data>
   <data name="SeasonManagement" xml:space="preserve"><value>Zarządzanie sezonami</value></data>
+  <data name="Dashboard" xml:space="preserve"><value>Panel główny</value></data>
+  <data name="CurrentSeason" xml:space="preserve"><value>Bieżący sezon</value></data>
+  <data name="TotalConsumption" xml:space="preserve"><value>Łączne zużycie</value></data>
+  <data name="AverageDailyConsumption" xml:space="preserve"><value>Średnie zużycie dzienne</value></data>
+  <data name="KgPerDay" xml:space="preserve"><value>kg/dzień</value></data>
+  <data name="FullDaysSinceRefill" xml:space="preserve"><value>Pełne dni od ostatniego uzupełnienia</value></data>
+  <data name="LastRefill" xml:space="preserve"><value>Ostatnie uzupełnienie</value></data>
+  <data name="RefillDate" xml:space="preserve"><value>Data</value></data>
+  <data name="RefillAmount" xml:space="preserve"><value>Ilość</value></data>
+  <data name="NoActiveSeason" xml:space="preserve"><value>Brak aktywnego sezonu.</value></data>
+  <data name="NoRefillsYet" xml:space="preserve"><value>Nie zarejestrowano jeszcze uzupełnień.</value></data>
   <data name="NewSeason" xml:space="preserve"><value>Nowy sezon</value></data>
   <data name="StartDate" xml:space="preserve"><value>Data rozpoczęcia</value></data>
   <data name="FullHopper" xml:space="preserve"><value>Zasobnik jest pełny</value></data>

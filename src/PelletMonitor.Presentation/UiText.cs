@@ -14,6 +14,17 @@ public static class UiText
     public static string CapacityKg => Get(nameof(CapacityKg));
     public static string CreateHopper => Get(nameof(CreateHopper));
     public static string SeasonManagement => Get(nameof(SeasonManagement));
+    public static string Dashboard => Get(nameof(Dashboard));
+    public static string CurrentSeason => Get(nameof(CurrentSeason));
+    public static string TotalConsumption => Get(nameof(TotalConsumption));
+    public static string AverageDailyConsumption => Get(nameof(AverageDailyConsumption));
+    public static string KgPerDay => Get(nameof(KgPerDay));
+    public static string FullDaysSinceRefill => Get(nameof(FullDaysSinceRefill));
+    public static string LastRefill => Get(nameof(LastRefill));
+    public static string RefillDate => Get(nameof(RefillDate));
+    public static string RefillAmount => Get(nameof(RefillAmount));
+    public static string NoActiveSeason => Get(nameof(NoActiveSeason));
+    public static string NoRefillsYet => Get(nameof(NoRefillsYet));
     public static string NewSeason => Get(nameof(NewSeason));
     public static string StartDate => Get(nameof(StartDate));
     public static string FullHopper => Get(nameof(FullHopper));
