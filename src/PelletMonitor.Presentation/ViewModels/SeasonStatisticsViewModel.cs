@@ -40,7 +40,7 @@ public sealed class SeasonStatisticsViewModel
             NumericTextFormatter.Format(consumption.TotalConsumptionKg),
             hasAverage
                 ? NumericTextFormatter.Format(consumption.AverageDailyConsumptionKg!.Value)
-                : UiText.InsufficientData,
+                : UiText.Current.InsufficientData,
             totalPercent);
     }
 }

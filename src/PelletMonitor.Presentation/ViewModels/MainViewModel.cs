@@ -1,6 +1,8 @@
 using System.Collections.ObjectModel;
 using System.Data.Common;
 using System.Globalization;
+using Avalonia;
+using Avalonia.Styling;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using PelletMonitor.Application;
@@ -68,6 +70,21 @@ public partial class MainViewModel(ISeasonManagementService seasonManagementServ
 
     [ObservableProperty]
     public partial string DefaultBagWeight { get; set; } = "15";
+
+    [ObservableProperty]
+    public partial string HopperCapacitySetting { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial ObservableCollection<SettingsOptionViewModel> LanguageOptions { get; set; } = new();
+
+    [ObservableProperty]
+    public partial SettingsOptionViewModel? SelectedLanguage { get; set; }
+
+    [ObservableProperty]
+    public partial ObservableCollection<SettingsOptionViewModel> ThemeOptions { get; set; } = new();
+
+    [ObservableProperty]
+    public partial SettingsOptionViewModel? SelectedTheme { get; set; }
 
     [ObservableProperty]
     public partial string NewRegularDate { get; set; } = TodayText();
@@ -203,7 +220,7 @@ public partial class MainViewModel(ISeasonManagementService seasonManagementServ
     {
         if (!int.TryParse(HopperCapacityInput, NumberStyles.None, CultureInfo.CurrentCulture, out var capacityKg))
         {
-            ErrorMessage = $"{UiText.Error}: {UiText.CapacityKg}";
+            ErrorMessage = $"{UiText.Current.Error}: {UiText.Current.CapacityKg}";
             return;
         }
 
@@ -220,7 +237,7 @@ public partial class MainViewModel(ISeasonManagementService seasonManagementServ
             !TryParseQuantity(NewSeasonInitialQuantity, NewSeasonIsFull, out var quantity) ||
             _currentHopperId is not { } hopperId)
         {
-            ErrorMessage = $"{UiText.Error}: {UiText.StartDate}";
+            ErrorMessage = $"{UiText.Current.Error}: {UiText.Current.StartDate}";
             return;
         }
 
@@ -238,7 +255,7 @@ public partial class MainViewModel(ISeasonManagementService seasonManagementServ
             !TryParsePositiveInteger(CloseSeasonBagCount, out var bagCount) ||
             !TryParsePositiveInteger(CloseSeasonBagWeight, out var bagWeightKg))
         {
-            ErrorMessage = $"{UiText.Error}: {UiText.CloseSeason}";
+            ErrorMessage = $"{UiText.Current.Error}: {UiText.Current.CloseSeason}";
             return;
         }
 
@@ -254,13 +271,37 @@ public partial class MainViewModel(ISeasonManagementService seasonManagementServ
     {
         if (!TryParsePositiveInteger(DefaultBagWeight, out var bagWeightKg))
         {
-            ErrorMessage = $"{UiText.Error}: {UiText.DefaultBagWeight}";
+            ErrorMessage = $"{UiText.Current.Error}: {UiText.Current.DefaultBagWeight}";
             return;
         }
 
         await RunOperationAsync(async () =>
         {
             await seasonManagementService.ChangeDefaultBagWeightKgAsync(bagWeightKg);
+        });
+    }
+
+    [RelayCommand]
+    private async Task SaveSettingsAsync()
+    {
+        if (!TryParsePositiveInteger(DefaultBagWeight, out var defaultBagWeightKg) ||
+            !TryParsePositiveInteger(HopperCapacitySetting, out var hopperCapacityKg) ||
+            SelectedLanguage is null ||
+            SelectedTheme is null)
+        {
+            ErrorMessage = $"{UiText.Current.Error}: {UiText.Current.Settings}";
+            return;
+        }
+
+        var language = SelectedLanguage.Value;
+        var theme = SelectedTheme.Value;
+        await RunOperationAsync(async () =>
+        {
+            await seasonManagementService.UpdateSettingsAsync(
+                defaultBagWeightKg,
+                hopperCapacityKg,
+                language,
+                theme);
         });
     }
 
@@ -272,7 +313,7 @@ public partial class MainViewModel(ISeasonManagementService seasonManagementServ
             !TryParsePositiveInteger(NewRegularBagCount, out var bagCount) ||
             !TryParsePositiveInteger(NewRegularBagWeight, out var bagWeightKg))
         {
-            ErrorMessage = $"{UiText.Error}: {UiText.AddRegular}";
+            ErrorMessage = $"{UiText.Current.Error}: {UiText.Current.AddRegular}";
             return;
         }
 
@@ -291,7 +332,7 @@ public partial class MainViewModel(ISeasonManagementService seasonManagementServ
             !TryParsePositiveInteger(EditRegularBagCount, out var bagCount) ||
             !TryParsePositiveInteger(EditRegularBagWeight, out var bagWeightKg))
         {
-            ErrorMessage = $"{UiText.Error}: {UiText.EditRegular}";
+            ErrorMessage = $"{UiText.Current.Error}: {UiText.Current.EditRegular}";
             return;
         }
 
@@ -329,7 +370,7 @@ public partial class MainViewModel(ISeasonManagementService seasonManagementServ
             !TryParseDate(EditSeasonStartDate, out var startDate) ||
             !TryParseQuantity(EditSeasonInitialQuantity, EditSeasonIsFull, out var quantity))
         {
-            ErrorMessage = $"{UiText.Error}: {UiText.EditStart}";
+            ErrorMessage = $"{UiText.Current.Error}: {UiText.Current.EditStart}";
             return;
         }
 
@@ -349,7 +390,7 @@ public partial class MainViewModel(ISeasonManagementService seasonManagementServ
     {
         if (SelectedSeason is null || !TryParseDate(EditSeasonEndDate, out var endDate))
         {
-            ErrorMessage = $"{UiText.Error}: {UiText.EditEnd}";
+            ErrorMessage = $"{UiText.Current.Error}: {UiText.Current.EditEnd}";
             return;
         }
 
@@ -396,14 +437,14 @@ public partial class MainViewModel(ISeasonManagementService seasonManagementServ
         if (!TryParseDate(StatisticsRangeStart, out var startDate) ||
             !TryParseDate(StatisticsRangeEnd, out var endDate))
         {
-            ErrorMessage = $"{UiText.Error}: {UiText.DateRangeConsumption}";
+            ErrorMessage = $"{UiText.Current.Error}: {UiText.Current.DateRangeConsumption}";
             return;
         }
 
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
         if (endDate < startDate || startDate > today || endDate > today)
         {
-            ErrorMessage = $"{UiText.Error}: {UiText.DateRangeConsumption}";
+            ErrorMessage = $"{UiText.Current.Error}: {UiText.Current.DateRangeConsumption}";
             return;
         }
 
@@ -500,8 +541,10 @@ public partial class MainViewModel(ISeasonManagementService seasonManagementServ
         }
 
         _currentHopperId = hoppers[0].Id;
-        var defaultBagWeightKg = await seasonManagementService.GetDefaultBagWeightKgAsync();
-        DefaultBagWeight = defaultBagWeightKg.ToString(CultureInfo.CurrentCulture);
+        var settings = await seasonManagementService.GetSettingsAsync();
+        ApplySettings(settings);
+        DefaultBagWeight = settings.DefaultBagWeightKg.ToString(CultureInfo.CurrentCulture);
+        HopperCapacitySetting = settings.HopperCapacityKg.ToString(CultureInfo.CurrentCulture);
         NewRegularBagWeight = DefaultBagWeight;
         CloseSeasonBagWeight = DefaultBagWeight;
         var seasons = await seasonManagementService.GetSeasonsAsync(_currentHopperId.Value);
@@ -511,7 +554,7 @@ public partial class MainViewModel(ISeasonManagementService seasonManagementServ
         HistorySeasonOptions = new ObservableCollection<HistorySeasonFilterViewModel>(
             new[]
             {
-                new HistorySeasonFilterViewModel(null, UiText.AllSeasons)
+                new HistorySeasonFilterViewModel(null, UiText.Current.AllSeasons)
             }.Concat(seasons.Select(season =>
                 new HistorySeasonFilterViewModel(season.Id, season.Name))));
         SelectedHistorySeason = HistorySeasonOptions.FirstOrDefault(
@@ -521,6 +564,34 @@ public partial class MainViewModel(ISeasonManagementService seasonManagementServ
         UpdateDashboard(seasons, DateOnly.FromDateTime(DateTime.UtcNow));
         UpdateSeasonStatistics(seasons, DateOnly.FromDateTime(DateTime.UtcNow));
         SelectedSeason = seasons.FirstOrDefault(season => season.Id == currentSeasonId) ?? seasons.LastOrDefault();
+    }
+
+    private void ApplySettings(Settings settings)
+    {
+        UiText.Current.ChangeLanguage(settings.Language);
+        LanguageOptions = new ObservableCollection<SettingsOptionViewModel>
+        {
+            new("pl", UiText.Current.Polish),
+            new("en", UiText.Current.English)
+        };
+        SelectedLanguage = LanguageOptions.Single(option => option.Value == settings.Language);
+        ThemeOptions = new ObservableCollection<SettingsOptionViewModel>
+        {
+            new("Light", UiText.Current.LightTheme),
+            new("Dark", UiText.Current.DarkTheme),
+            new("System", UiText.Current.SystemTheme)
+        };
+        SelectedTheme = ThemeOptions.Single(option => option.Value == settings.Theme);
+
+        if (Avalonia.Application.Current is { } application)
+        {
+            application.RequestedThemeVariant = settings.Theme switch
+            {
+                "Light" => ThemeVariant.Light,
+                "Dark" => ThemeVariant.Dark,
+                _ => ThemeVariant.Default
+            };
+        }
     }
 
     private void UpdateSeasonStatistics(IReadOnlyList<Season> seasons, DateOnly today)
@@ -626,7 +697,7 @@ public partial class MainViewModel(ISeasonManagementService seasonManagementServ
 
     private void SetError(Exception exception)
     {
-        ErrorMessage = $"{UiText.Error}: {exception.Message}";
+        ErrorMessage = $"{UiText.Current.Error}: {exception.Message}";
     }
 
     private static bool TryParseDate(string value, out DateOnly date)

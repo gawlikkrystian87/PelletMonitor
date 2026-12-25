@@ -32,6 +32,44 @@ public sealed class SeasonManagementService(IUnitOfWork unitOfWork) : ISeasonMan
         return settings.DefaultBagWeightKg;
     }
 
+    public async Task<Settings> GetSettingsAsync(CancellationToken cancellationToken = default)
+    {
+        var settings = await unitOfWork.Settings.GetCurrentAsync(cancellationToken);
+        if (settings is not null)
+        {
+            return settings;
+        }
+
+        return await ExecuteTransactionAsync(
+            () => GetOrCreateSettingsAsync(cancellationToken),
+            cancellationToken);
+    }
+
+    public async Task UpdateSettingsAsync(
+        int defaultBagWeightKg,
+        int hopperCapacityKg,
+        string language,
+        string theme,
+        CancellationToken cancellationToken = default)
+    {
+        ValidatePositive(defaultBagWeightKg, "Bag weight");
+        ValidatePositive(hopperCapacityKg, "Hopper capacity");
+        await unitOfWork.ExecuteInTransactionAsync(async () =>
+        {
+            var settings = await GetOrCreateSettingsAsync(cancellationToken);
+            var hopper = (await unitOfWork.Hoppers.GetAllAsync(cancellationToken)).SingleOrDefault()
+                ?? throw new BusinessRuleException("Set up a hopper before configuring settings.");
+
+            settings.ChangeDefaultBagWeight(defaultBagWeightKg);
+            settings.ChangeHopperCapacity(hopperCapacityKg);
+            settings.ChangeLanguage(language);
+            settings.ChangeTheme(theme);
+            hopper.ChangeCapacity(hopperCapacityKg);
+            unitOfWork.Settings.Update(settings);
+            unitOfWork.Hoppers.Update(hopper);
+        }, cancellationToken);
+    }
+
     public async Task ChangeDefaultBagWeightKgAsync(
         int bagWeightKg,
         CancellationToken cancellationToken = default)

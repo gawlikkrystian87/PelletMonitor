@@ -18,14 +18,14 @@
                        TextWrapping="Wrap" />
 
             <StackPanel IsVisible="{Binding HopperSetupNeeded}" Spacing="12">
-                <TextBlock Text="{x:Static local:UiText.SetupHeading}"
+                <TextBlock Text="{Binding SetupHeading, Source={x:Static local:UiText.Current}}"
                            FontSize="24"
                            FontWeight="Bold" />
-                <TextBlock Text="{x:Static local:UiText.HopperName}" />
+                <TextBlock Text="{Binding HopperName, Source={x:Static local:UiText.Current}}" />
                 <TextBox Text="{Binding HopperNameInput}" />
-                <TextBlock Text="{x:Static local:UiText.CapacityKg}" />
+                <TextBlock Text="{Binding CapacityKg, Source={x:Static local:UiText.Current}}" />
                 <TextBox Text="{Binding HopperCapacityInput}" />
-                <Button Content="{x:Static local:UiText.CreateHopper}"
+                <Button Content="{Binding CreateHopper, Source={x:Static local:UiText.Current}}"
                         Command="{Binding CreateHopperCommand}"
                         HorizontalAlignment="Left" />
             </StackPanel>
@@ -33,93 +33,114 @@
             <StackPanel IsVisible="{Binding HopperManagementVisible}" Spacing="16">
                 <Border Padding="12" BorderThickness="1" BorderBrush="Gray">
                     <StackPanel Spacing="8">
-                        <TextBlock Text="{x:Static local:UiText.Dashboard}"
+                        <TextBlock Text="{Binding Dashboard, Source={x:Static local:UiText.Current}}"
                                    FontSize="24"
                                    FontWeight="Bold" />
-                        <TextBlock Text="{x:Static local:UiText.NoActiveSeason}"
+                        <TextBlock Text="{Binding NoActiveSeason, Source={x:Static local:UiText.Current}}"
                                    IsVisible="{Binding NoActiveSeasonVisible}" />
                         <StackPanel IsVisible="{Binding ActiveSeasonDashboardVisible}" Spacing="8">
-                            <TextBlock Text="{x:Static local:UiText.CurrentSeason}"
+                            <TextBlock Text="{Binding CurrentSeason, Source={x:Static local:UiText.Current}}"
                                        FontWeight="Bold" />
                             <TextBlock Text="{Binding DashboardSeasonName}"
                                        FontSize="20" />
                             <StackPanel Spacing="4">
-                                <TextBlock Text="{x:Static local:UiText.TotalConsumption}" />
+                                <TextBlock Text="{Binding TotalConsumption, Source={x:Static local:UiText.Current}}" />
                                 <StackPanel Orientation="Horizontal" Spacing="4">
                                     <TextBlock Text="{Binding DashboardTotalConsumption}" />
-                                    <TextBlock Text="{x:Static local:UiText.Kg}" />
+                                    <TextBlock Text="{Binding Kg, Source={x:Static local:UiText.Current}}" />
                                 </StackPanel>
                             </StackPanel>
                             <StackPanel IsVisible="{Binding DashboardAverageDailyConsumptionVisible}"
                                         Spacing="4">
-                                <TextBlock Text="{x:Static local:UiText.AverageDailyConsumption}" />
+                                <TextBlock Text="{Binding AverageDailyConsumption, Source={x:Static local:UiText.Current}}" />
                                 <StackPanel Orientation="Horizontal" Spacing="4">
                                     <TextBlock Text="{Binding DashboardAverageDailyConsumption}" />
-                                    <TextBlock Text="{x:Static local:UiText.KgPerDay}" />
+                                    <TextBlock Text="{Binding KgPerDay, Source={x:Static local:UiText.Current}}" />
                                 </StackPanel>
                             </StackPanel>
                             <StackPanel IsVisible="{Binding DashboardLastRefillVisible}" Spacing="4">
-                                <TextBlock Text="{x:Static local:UiText.LastRefill}"
+                                <TextBlock Text="{Binding LastRefill, Source={x:Static local:UiText.Current}}"
                                            FontWeight="Bold" />
                                 <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <TextBlock Text="{x:Static local:UiText.RefillDate}" />
+                                    <TextBlock Text="{Binding RefillDate, Source={x:Static local:UiText.Current}}" />
                                     <TextBlock Text="{Binding DashboardLastRefillDate}" />
                                 </StackPanel>
                                 <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <TextBlock Text="{x:Static local:UiText.RefillAmount}" />
+                                    <TextBlock Text="{Binding RefillAmount, Source={x:Static local:UiText.Current}}" />
                                     <TextBlock Text="{Binding DashboardLastRefillAmount}" />
-                                    <TextBlock Text="{x:Static local:UiText.Kg}" />
+                                    <TextBlock Text="{Binding Kg, Source={x:Static local:UiText.Current}}" />
                                 </StackPanel>
                                 <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <TextBlock Text="{x:Static local:UiText.FullDaysSinceRefill}" />
+                                    <TextBlock Text="{Binding FullDaysSinceRefill, Source={x:Static local:UiText.Current}}" />
                                     <TextBlock Text="{Binding DashboardDaysSinceLastRefill}" />
                                 </StackPanel>
                             </StackPanel>
-                            <TextBlock Text="{x:Static local:UiText.NoRefillsYet}"
+                            <TextBlock Text="{Binding NoRefillsYet, Source={x:Static local:UiText.Current}}"
                                        IsVisible="{Binding DashboardNoRefillsVisible}" />
                         </StackPanel>
                     </StackPanel>
                 </Border>
 
-                <TextBlock Text="{x:Static local:UiText.SeasonManagement}"
+                <TextBlock Text="{Binding SeasonManagement, Source={x:Static local:UiText.Current}}"
                            FontSize="24"
                            FontWeight="Bold" />
 
                 <Border Padding="12" BorderThickness="1" BorderBrush="Gray">
                     <StackPanel Spacing="8">
-                        <TextBlock Text="{x:Static local:UiText.DefaultBagWeight}"
+                        <TextBlock Text="{Binding Settings, Source={x:Static local:UiText.Current}}"
                                    FontSize="18"
                                    FontWeight="Bold" />
-                        <TextBlock Text="{x:Static local:UiText.BagWeightKg}" />
+                        <TextBlock Text="{Binding DefaultBagWeight, Source={x:Static local:UiText.Current}}" />
+                        <TextBlock Text="{Binding BagWeightKg, Source={x:Static local:UiText.Current}}" />
                         <TextBox Text="{Binding DefaultBagWeight}" />
-                        <Button Content="{x:Static local:UiText.SaveDefaultBagWeight}"
-                                Command="{Binding SaveDefaultBagWeightCommand}"
+                        <TextBlock Text="{Binding HopperCapacity, Source={x:Static local:UiText.Current}}" />
+                        <TextBox Text="{Binding HopperCapacitySetting}" />
+                        <TextBlock Text="{Binding Language, Source={x:Static local:UiText.Current}}" />
+                        <ComboBox ItemsSource="{Binding LanguageOptions}"
+                                  SelectedItem="{Binding SelectedLanguage}">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="vm:SettingsOptionViewModel">
+                                    <TextBlock Text="{Binding Label}" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                        <TextBlock Text="{Binding Theme, Source={x:Static local:UiText.Current}}" />
+                        <ComboBox ItemsSource="{Binding ThemeOptions}"
+                                  SelectedItem="{Binding SelectedTheme}">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="vm:SettingsOptionViewModel">
+                                    <TextBlock Text="{Binding Label}" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                        <Button Content="{Binding SaveSettings, Source={x:Static local:UiText.Current}}"
+                                Command="{Binding SaveSettingsCommand}"
                                 HorizontalAlignment="Left" />
                     </StackPanel>
                 </Border>
 
                 <Border Padding="12" BorderThickness="1" BorderBrush="Gray">
                     <StackPanel Spacing="8">
-                        <TextBlock Text="{x:Static local:UiText.NewSeason}"
+                        <TextBlock Text="{Binding NewSeason, Source={x:Static local:UiText.Current}}"
                                    FontSize="18"
                                    FontWeight="Bold" />
-                        <TextBlock Text="{x:Static local:UiText.StartDate}" />
+                        <TextBlock Text="{Binding StartDate, Source={x:Static local:UiText.Current}}" />
                         <TextBox Text="{Binding NewSeasonStartDate}" MaxLength="10" />
-                        <CheckBox Content="{x:Static local:UiText.FullHopper}"
+                        <CheckBox Content="{Binding FullHopper, Source={x:Static local:UiText.Current}}"
                                   IsChecked="{Binding NewSeasonIsFull}" />
-                        <TextBlock Text="{x:Static local:UiText.InitialQuantity}" />
+                        <TextBlock Text="{Binding InitialQuantity, Source={x:Static local:UiText.Current}}" />
                         <TextBox Text="{Binding NewSeasonInitialQuantity}"
                                  IsEnabled="{Binding !NewSeasonIsFull}" />
-                        <Button Content="{x:Static local:UiText.CreateSeason}"
+                        <Button Content="{Binding CreateSeason, Source={x:Static local:UiText.Current}}"
                                 Command="{Binding CreateSeasonCommand}"
                                 HorizontalAlignment="Left" />
                     </StackPanel>
                 </Border>
 
-                <TextBlock Text="{x:Static local:UiText.Seasons}"
+                <TextBlock Text="{Binding Seasons, Source={x:Static local:UiText.Current}}"
                            FontSize="18"
                            FontWeight="Bold" />
-                <TextBlock Text="{x:Static local:UiText.NoSeasons}"
+                <TextBlock Text="{Binding NoSeasons, Source={x:Static local:UiText.Current}}"
                            IsVisible="{Binding NoSeasonsVisible}" />
                 <ListBox ItemsSource="{Binding Seasons}"
                          SelectedItem="{Binding SelectedSeason}"
@@ -129,9 +150,9 @@
                             <StackPanel Orientation="Horizontal" Spacing="12">
                                 <TextBlock Text="{Binding Name}" FontWeight="Bold" />
                                 <TextBlock Text="{Binding StartDate}" />
-                                <TextBlock Text="{x:Static local:UiText.Active}"
+                                <TextBlock Text="{Binding Active, Source={x:Static local:UiText.Current}}"
                                            IsVisible="{Binding IsActive}" />
-                                <TextBlock Text="{x:Static local:UiText.Closed}"
+                                <TextBlock Text="{Binding Closed, Source={x:Static local:UiText.Current}}"
                                            IsVisible="{Binding !IsActive}" />
                             </StackPanel>
                         </DataTemplate>
@@ -140,10 +161,10 @@
 
                 <Border Padding="12" BorderThickness="1" BorderBrush="Gray">
                     <StackPanel Spacing="8">
-                        <TextBlock Text="{x:Static local:UiText.RefillHistory}"
+                        <TextBlock Text="{Binding RefillHistory, Source={x:Static local:UiText.Current}}"
                                    FontSize="20"
                                    FontWeight="Bold" />
-                        <TextBlock Text="{x:Static local:UiText.Season}" />
+                        <TextBlock Text="{Binding Season, Source={x:Static local:UiText.Current}}" />
                         <ComboBox ItemsSource="{Binding HistorySeasonOptions}"
                                   SelectedItem="{Binding SelectedHistorySeason}">
                             <ComboBox.ItemTemplate>
@@ -153,27 +174,27 @@
                             </ComboBox.ItemTemplate>
                         </ComboBox>
                         <StackPanel Orientation="Horizontal" Spacing="8">
-                            <Button Content="{x:Static local:UiText.TableView}"
+                            <Button Content="{Binding TableView, Source={x:Static local:UiText.Current}}"
                                     Command="{Binding ShowHistoryTableCommand}"
                                     IsEnabled="{Binding HistoryTimelineVisible}" />
-                            <Button Content="{x:Static local:UiText.TimelineView}"
+                            <Button Content="{Binding TimelineView, Source={x:Static local:UiText.Current}}"
                                     Command="{Binding ShowHistoryTimelineCommand}"
                                     IsEnabled="{Binding !HistoryTimelineVisible}" />
                         </StackPanel>
                         <Grid ColumnDefinitions="100,*,*,*,*,*"
                               ColumnSpacing="8"
                               IsVisible="{Binding !HistoryTimelineVisible}">
-                            <TextBlock Grid.Column="0" Text="{x:Static local:UiText.RefillDate}"
+                            <TextBlock Grid.Column="0" Text="{Binding RefillDate, Source={x:Static local:UiText.Current}}"
                                        FontWeight="Bold" />
-                            <TextBlock Grid.Column="1" Text="{x:Static local:UiText.Season}"
+                            <TextBlock Grid.Column="1" Text="{Binding Season, Source={x:Static local:UiText.Current}}"
                                        FontWeight="Bold" />
-                            <TextBlock Grid.Column="2" Text="{x:Static local:UiText.EntryType}"
+                            <TextBlock Grid.Column="2" Text="{Binding EntryType, Source={x:Static local:UiText.Current}}"
                                        FontWeight="Bold" />
-                            <TextBlock Grid.Column="3" Text="{x:Static local:UiText.BagCount}"
+                            <TextBlock Grid.Column="3" Text="{Binding BagCount, Source={x:Static local:UiText.Current}}"
                                        FontWeight="Bold" />
-                            <TextBlock Grid.Column="4" Text="{x:Static local:UiText.BagWeightKg}"
+                            <TextBlock Grid.Column="4" Text="{Binding BagWeightKg, Source={x:Static local:UiText.Current}}"
                                        FontWeight="Bold" />
-                            <TextBlock Grid.Column="5" Text="{x:Static local:UiText.RefillAmount}"
+                            <TextBlock Grid.Column="5" Text="{Binding RefillAmount, Source={x:Static local:UiText.Current}}"
                                        FontWeight="Bold" />
                         </Grid>
                         <ListBox ItemsSource="{Binding HistoryEntries}"
@@ -211,9 +232,9 @@
                                             </StackPanel>
                                             <StackPanel Orientation="Horizontal" Spacing="8">
                                                 <TextBlock Text="{Binding BagCount}" />
-                                                <TextBlock Text="{x:Static local:UiText.BagCount}" />
+                                                <TextBlock Text="{Binding BagCount, Source={x:Static local:UiText.Current}}" />
                                                 <TextBlock Text="{Binding BagWeightKg}" />
-                                                <TextBlock Text="{x:Static local:UiText.BagWeightKg}" />
+                                                <TextBlock Text="{Binding BagWeightKg, Source={x:Static local:UiText.Current}}" />
                                             </StackPanel>
                                         </StackPanel>
                                     </Border>
@@ -225,20 +246,20 @@
 
                 <Border Padding="12" BorderThickness="1" BorderBrush="Gray">
                     <StackPanel Spacing="8">
-                        <TextBlock Text="{x:Static local:UiText.Statistics}"
+                        <TextBlock Text="{Binding Statistics, Source={x:Static local:UiText.Current}}"
                                    FontSize="20"
                                    FontWeight="Bold" />
-                        <TextBlock Text="{x:Static local:UiText.SeasonComparison}"
+                        <TextBlock Text="{Binding SeasonComparison, Source={x:Static local:UiText.Current}}"
                                    FontSize="18"
                                    FontWeight="Bold" />
                         <Grid ColumnDefinitions="*,2*,*,*"
                               ColumnSpacing="8">
-                            <TextBlock Grid.Column="0" Text="{x:Static local:UiText.Seasons}"
+                            <TextBlock Grid.Column="0" Text="{Binding Seasons, Source={x:Static local:UiText.Current}}"
                                        FontWeight="Bold" />
                             <TextBlock Grid.Column="1" Grid.ColumnSpan="2"
-                                       Text="{x:Static local:UiText.SeasonTotalConsumption}"
+                                       Text="{Binding SeasonTotalConsumption, Source={x:Static local:UiText.Current}}"
                                        FontWeight="Bold" />
-                            <TextBlock Grid.Column="3" Text="{x:Static local:UiText.SeasonAverageDailyConsumption}"
+                            <TextBlock Grid.Column="3" Text="{Binding SeasonAverageDailyConsumption, Source={x:Static local:UiText.Current}}"
                                        FontWeight="Bold" />
                         </Grid>
                         <ItemsControl ItemsSource="{Binding SeasonStatistics}">
@@ -258,22 +279,22 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
-                        <TextBlock Text="{x:Static local:UiText.DateRangeConsumption}"
+                        <TextBlock Text="{Binding DateRangeConsumption, Source={x:Static local:UiText.Current}}"
                                    FontSize="18"
                                    FontWeight="Bold" />
-                        <TextBlock Text="{x:Static local:UiText.FromDate}" />
+                        <TextBlock Text="{Binding FromDate, Source={x:Static local:UiText.Current}}" />
                         <TextBox Text="{Binding StatisticsRangeStart}" MaxLength="10" />
-                        <TextBlock Text="{x:Static local:UiText.ToDate}" />
+                        <TextBlock Text="{Binding ToDate, Source={x:Static local:UiText.Current}}" />
                         <TextBox Text="{Binding StatisticsRangeEnd}" MaxLength="10" />
-                        <Button Content="{x:Static local:UiText.Calculate}"
+                        <Button Content="{Binding Calculate, Source={x:Static local:UiText.Current}}"
                                 Command="{Binding CalculateStatisticsRangeCommand}"
                                 HorizontalAlignment="Left" />
                         <StackPanel Orientation="Horizontal"
                                     Spacing="8"
                                     IsVisible="{Binding StatisticsRangeResultVisible}">
-                            <TextBlock Text="{x:Static local:UiText.DateRangeConsumption}" />
+                            <TextBlock Text="{Binding DateRangeConsumption, Source={x:Static local:UiText.Current}}" />
                             <TextBlock Text="{Binding StatisticsRangeConsumption}" />
-                            <TextBlock Text="{x:Static local:UiText.Kg}" />
+                            <TextBlock Text="{Binding Kg, Source={x:Static local:UiText.Current}}" />
                         </StackPanel>
                     </StackPanel>
                 </Border>
@@ -282,63 +303,63 @@
                     <Border Padding="12" BorderThickness="1" BorderBrush="Gray">
                         <StackPanel Spacing="8">
                             <StackPanel IsVisible="{Binding SelectedSeasonActive}" Spacing="8">
-                                <TextBlock Text="{x:Static local:UiText.CloseSeason}"
+                                <TextBlock Text="{Binding CloseSeason, Source={x:Static local:UiText.Current}}"
                                            FontSize="18"
                                            FontWeight="Bold" />
-                                <TextBlock Text="{x:Static local:UiText.EndDate}" />
+                                <TextBlock Text="{Binding EndDate, Source={x:Static local:UiText.Current}}" />
                                 <TextBox Text="{Binding CloseSeasonEndDate}" MaxLength="10" />
-                                <TextBlock Text="{x:Static local:UiText.BagCount}" />
+                                <TextBlock Text="{Binding BagCount, Source={x:Static local:UiText.Current}}" />
                                 <TextBox Text="{Binding CloseSeasonBagCount}" />
-                                <TextBlock Text="{x:Static local:UiText.BagWeightKg}" />
+                                <TextBlock Text="{Binding BagWeightKg, Source={x:Static local:UiText.Current}}" />
                                 <TextBox Text="{Binding CloseSeasonBagWeight}" />
-                                <Button Content="{x:Static local:UiText.Close}"
+                                <Button Content="{Binding Close, Source={x:Static local:UiText.Current}}"
                                         Command="{Binding CloseSeasonCommand}"
                                         HorizontalAlignment="Left" />
                             </StackPanel>
 
-                            <TextBlock Text="{x:Static local:UiText.EditStart}"
+                            <TextBlock Text="{Binding EditStart, Source={x:Static local:UiText.Current}}"
                                        FontSize="18"
                                        FontWeight="Bold" />
-                            <TextBlock Text="{x:Static local:UiText.StartDate}" />
+                            <TextBlock Text="{Binding StartDate, Source={x:Static local:UiText.Current}}" />
                             <TextBox Text="{Binding EditSeasonStartDate}" MaxLength="10" />
-                            <CheckBox Content="{x:Static local:UiText.FullHopper}"
+                            <CheckBox Content="{Binding FullHopper, Source={x:Static local:UiText.Current}}"
                                       IsChecked="{Binding EditSeasonIsFull}" />
-                            <TextBlock Text="{x:Static local:UiText.InitialQuantity}" />
+                            <TextBlock Text="{Binding InitialQuantity, Source={x:Static local:UiText.Current}}" />
                             <TextBox Text="{Binding EditSeasonInitialQuantity}"
                                      IsEnabled="{Binding !EditSeasonIsFull}" />
-                            <Button Content="{x:Static local:UiText.SaveStart}"
+                            <Button Content="{Binding SaveStart, Source={x:Static local:UiText.Current}}"
                                     Command="{Binding SaveSeasonStartCommand}"
                                     HorizontalAlignment="Left" />
 
                             <StackPanel IsVisible="{Binding SelectedSeasonClosed}" Spacing="8">
-                                <TextBlock Text="{x:Static local:UiText.EditEnd}"
+                                <TextBlock Text="{Binding EditEnd, Source={x:Static local:UiText.Current}}"
                                            FontSize="18"
                                            FontWeight="Bold" />
-                                <TextBlock Text="{x:Static local:UiText.EndDate}" />
+                                <TextBlock Text="{Binding EndDate, Source={x:Static local:UiText.Current}}" />
                                 <TextBox Text="{Binding EditSeasonEndDate}" MaxLength="10" />
-                                <Button Content="{x:Static local:UiText.SaveEndDate}"
+                                <Button Content="{Binding SaveEndDate, Source={x:Static local:UiText.Current}}"
                                         Command="{Binding SaveSeasonEndDateCommand}"
                                         HorizontalAlignment="Left" />
                             </StackPanel>
 
                             <Border Padding="8" BorderThickness="1" BorderBrush="Gray">
                                 <StackPanel Spacing="8">
-                                    <TextBlock Text="{x:Static local:UiText.AddRegular}"
+                                    <TextBlock Text="{Binding AddRegular, Source={x:Static local:UiText.Current}}"
                                                FontSize="18"
                                                FontWeight="Bold" />
-                                    <TextBlock Text="{x:Static local:UiText.StartDate}" />
+                                    <TextBlock Text="{Binding StartDate, Source={x:Static local:UiText.Current}}" />
                                     <TextBox Text="{Binding NewRegularDate}" MaxLength="10" />
-                                    <TextBlock Text="{x:Static local:UiText.BagCount}" />
+                                    <TextBlock Text="{Binding BagCount, Source={x:Static local:UiText.Current}}" />
                                     <TextBox Text="{Binding NewRegularBagCount}" />
-                                    <TextBlock Text="{x:Static local:UiText.BagWeightKg}" />
+                                    <TextBlock Text="{Binding BagWeightKg, Source={x:Static local:UiText.Current}}" />
                                     <TextBox Text="{Binding NewRegularBagWeight}" />
-                                    <Button Content="{x:Static local:UiText.AddRegular}"
+                                    <Button Content="{Binding AddRegular, Source={x:Static local:UiText.Current}}"
                                             Command="{Binding CreateRegularEntryCommand}"
                                             HorizontalAlignment="Left" />
                                 </StackPanel>
                             </Border>
 
-                            <TextBlock Text="{x:Static local:UiText.Entries}"
+                            <TextBlock Text="{Binding Entries, Source={x:Static local:UiText.Current}}"
                                        FontSize="18"
                                        FontWeight="Bold" />
                             <ListBox ItemsSource="{Binding SelectedEntries}"
@@ -356,29 +377,29 @@
                             </ListBox>
 
                             <StackPanel IsVisible="{Binding SelectedEntryIsRegular}" Spacing="8">
-                                <TextBlock Text="{x:Static local:UiText.EditRegular}"
+                                <TextBlock Text="{Binding EditRegular, Source={x:Static local:UiText.Current}}"
                                            FontSize="18"
                                            FontWeight="Bold" />
-                                <TextBlock Text="{x:Static local:UiText.StartDate}" />
+                                <TextBlock Text="{Binding StartDate, Source={x:Static local:UiText.Current}}" />
                                 <TextBox Text="{Binding EditRegularDate}" MaxLength="10" />
-                                <TextBlock Text="{x:Static local:UiText.BagCount}" />
+                                <TextBlock Text="{Binding BagCount, Source={x:Static local:UiText.Current}}" />
                                 <TextBox Text="{Binding EditRegularBagCount}" />
-                                <TextBlock Text="{x:Static local:UiText.BagWeightKg}" />
+                                <TextBlock Text="{Binding BagWeightKg, Source={x:Static local:UiText.Current}}" />
                                 <TextBox Text="{Binding EditRegularBagWeight}" />
-                                <Button Content="{x:Static local:UiText.SaveRegular}"
+                                <Button Content="{Binding SaveRegular, Source={x:Static local:UiText.Current}}"
                                         Command="{Binding SaveRegularEntryCommand}"
                                         HorizontalAlignment="Left" />
-                                <CheckBox Content="{x:Static local:UiText.ConfirmDeleteRegular}"
+                                <CheckBox Content="{Binding ConfirmDeleteRegular, Source={x:Static local:UiText.Current}}"
                                           IsChecked="{Binding ConfirmDeleteRegular}" />
-                                <Button Content="{x:Static local:UiText.DeleteRegular}"
+                                <Button Content="{Binding DeleteRegular, Source={x:Static local:UiText.Current}}"
                                         Command="{Binding DeleteRegularEntryCommand}"
                                         IsEnabled="{Binding ConfirmDeleteRegular}"
                                         HorizontalAlignment="Left" />
                             </StackPanel>
 
-                            <CheckBox Content="{x:Static local:UiText.ConfirmDelete}"
+                            <CheckBox Content="{Binding ConfirmDelete, Source={x:Static local:UiText.Current}}"
                                       IsChecked="{Binding ConfirmDelete}" />
-                            <Button Content="{x:Static local:UiText.DeleteSeason}"
+                            <Button Content="{Binding DeleteSeason, Source={x:Static local:UiText.Current}}"
                                     Command="{Binding DeleteSeasonCommand}"
                                     IsEnabled="{Binding ConfirmDelete}"
                                     HorizontalAlignment="Left" />

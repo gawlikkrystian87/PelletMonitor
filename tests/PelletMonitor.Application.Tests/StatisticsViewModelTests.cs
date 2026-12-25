@@ -80,7 +80,7 @@ public sealed class StatisticsViewModelTests
 
             var statistics = Assert.Single(viewModel.SeasonStatistics);
             Assert.Equal("0", statistics.TotalConsumptionKg);
-            Assert.Equal(UiText.InsufficientData, statistics.AverageDailyConsumptionKg);
+            Assert.Equal(UiText.Current.InsufficientData, statistics.AverageDailyConsumptionKg);
         }
         finally
         {
