@@ -53,6 +53,15 @@
   <data name="TimelineView" xml:space="preserve"><value>Oś czasu</value></data>
   <data name="Season" xml:space="preserve"><value>Sezon</value></data>
   <data name="EntryType" xml:space="preserve"><value>Typ</value></data>
+  <data name="Statistics" xml:space="preserve"><value>Statystyki</value></data>
+  <data name="SeasonComparison" xml:space="preserve"><value>Porównanie sezonów</value></data>
+  <data name="SeasonTotalConsumption" xml:space="preserve"><value>Zużycie łączne (kg)</value></data>
+  <data name="SeasonAverageDailyConsumption" xml:space="preserve"><value>Średnie dzienne (kg/dzień)</value></data>
+  <data name="InsufficientData" xml:space="preserve"><value>Za mało danych</value></data>
+  <data name="DateRangeConsumption" xml:space="preserve"><value>Zużycie w zakresie dat</value></data>
+  <data name="FromDate" xml:space="preserve"><value>Od daty</value></data>
+  <data name="ToDate" xml:space="preserve"><value>Do daty</value></data>
+  <data name="Calculate" xml:space="preserve"><value>Oblicz</value></data>
   <data name="Active" xml:space="preserve"><value>Aktywny</value></data>
   <data name="Closed" xml:space="preserve"><value>Zamknięty</value></data>
   <data name="Error" xml:space="preserve"><value>Operacja nie powiodła się</value></data>

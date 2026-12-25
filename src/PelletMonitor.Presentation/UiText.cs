@@ -57,6 +57,15 @@ public static class UiText
     public static string TimelineView => Get(nameof(TimelineView));
     public static string Season => Get(nameof(Season));
     public static string EntryType => Get(nameof(EntryType));
+    public static string Statistics => Get(nameof(Statistics));
+    public static string SeasonComparison => Get(nameof(SeasonComparison));
+    public static string SeasonTotalConsumption => Get(nameof(SeasonTotalConsumption));
+    public static string SeasonAverageDailyConsumption => Get(nameof(SeasonAverageDailyConsumption));
+    public static string InsufficientData => Get(nameof(InsufficientData));
+    public static string DateRangeConsumption => Get(nameof(DateRangeConsumption));
+    public static string FromDate => Get(nameof(FromDate));
+    public static string ToDate => Get(nameof(ToDate));
+    public static string Calculate => Get(nameof(Calculate));
     public static string Active => Get(nameof(Active));
     public static string Closed => Get(nameof(Closed));
     public static string Error => Get(nameof(Error));

@@ -28,6 +28,22 @@ public sealed record ConsumptionPeriod
     public int DayCount => EndDate.DayNumber - StartDate.DayNumber;
 
     public decimal AverageDailyConsumptionKg => ConsumptionKg / DayCount;
+
+    public decimal CalculateConsumptionInRange(DateOnly startDate, DateOnly endDate)
+    {
+        if (endDate < startDate)
+        {
+            throw new ArgumentException("The range end must not precede its start.", nameof(endDate));
+        }
+
+        var firstConsumptionDay = StartDate.DayNumber + 1;
+        var overlapStart = Math.Max(firstConsumptionDay, startDate.DayNumber);
+        var overlapEnd = Math.Min(EndDate.DayNumber, endDate.DayNumber);
+        var overlapDays = overlapEnd - overlapStart + 1;
+        return overlapDays > 0
+            ? ConsumptionKg * overlapDays / DayCount
+            : 0;
+    }
 }
 
 public sealed class SeasonConsumption

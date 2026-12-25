@@ -96,6 +96,31 @@ public sealed class Season
         return new SeasonConsumption(periods, totalConsumptionKg, averageDailyConsumptionKg);
     }
 
+    public decimal CalculateConsumptionInRange(
+        DateOnly startDate,
+        DateOnly endDate,
+        DateOnly asOfDate)
+    {
+        if (endDate < startDate)
+        {
+            throw new ArgumentException("The range end must not precede its start.", nameof(endDate));
+        }
+
+        if (asOfDate > DateOnly.FromDateTime(DateTime.UtcNow))
+        {
+            throw new ArgumentOutOfRangeException(nameof(asOfDate), "Calculation date cannot be in the future.");
+        }
+
+        var effectiveEndDate = endDate < asOfDate ? endDate : asOfDate;
+        if (startDate > effectiveEndDate)
+        {
+            return 0;
+        }
+
+        return CalculateConsumption(asOfDate).Periods.Sum(
+            period => period.CalculateConsumptionInRange(startDate, effectiveEndDate));
+    }
+
     public void AddEntry(RefillEntry entry)
     {
         if (entry.SeasonId != Id)
