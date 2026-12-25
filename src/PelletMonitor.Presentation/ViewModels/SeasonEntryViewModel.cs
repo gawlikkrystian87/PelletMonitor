@@ -49,16 +49,16 @@ public sealed class SeasonEntryViewModel
     {
         var type = entry.Type switch
         {
-            RefillEntryType.SeasonStart => UiText.SeasonStart,
-            RefillEntryType.Regular => UiText.Regular,
-            RefillEntryType.SeasonEnd => UiText.SeasonEnd,
+            RefillEntryType.SeasonStart => UiText.Current.SeasonStart,
+            RefillEntryType.Regular => UiText.Current.Regular,
+            RefillEntryType.SeasonEnd => UiText.Current.SeasonEnd,
             _ => throw new ArgumentOutOfRangeException(nameof(entry), "Unknown refill entry type.")
         };
         var amount = entry.Type == RefillEntryType.SeasonStart
             ? entry.IsHopperFull
-                ? UiText.FullHopper
-                : $"{NumericTextFormatter.Format(entry.InitialQuantityKg)} {UiText.Kg}"
-            : $"{NumericTextFormatter.Format(entry.TotalKg)} {UiText.Kg}";
+                ? UiText.Current.FullHopper
+                : $"{NumericTextFormatter.Format(entry.InitialQuantityKg)} {UiText.Current.Kg}"
+            : $"{NumericTextFormatter.Format(entry.TotalKg)} {UiText.Current.Kg}";
 
         return new SeasonEntryViewModel(
             entry.Id,

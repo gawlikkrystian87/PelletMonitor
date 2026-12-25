@@ -12,6 +12,15 @@ public interface ISeasonManagementService
 
     Task<int> GetDefaultBagWeightKgAsync(CancellationToken cancellationToken = default);
 
+    Task<Settings> GetSettingsAsync(CancellationToken cancellationToken = default);
+
+    Task UpdateSettingsAsync(
+        int defaultBagWeightKg,
+        int hopperCapacityKg,
+        string language,
+        string theme,
+        CancellationToken cancellationToken = default);
+
     Task ChangeDefaultBagWeightKgAsync(
         int bagWeightKg,
         CancellationToken cancellationToken = default);

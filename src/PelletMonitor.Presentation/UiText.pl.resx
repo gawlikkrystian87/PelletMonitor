@@ -62,6 +62,16 @@
   <data name="FromDate" xml:space="preserve"><value>Od daty</value></data>
   <data name="ToDate" xml:space="preserve"><value>Do daty</value></data>
   <data name="Calculate" xml:space="preserve"><value>Oblicz</value></data>
+  <data name="Settings" xml:space="preserve"><value>Ustawienia</value></data>
+  <data name="SaveSettings" xml:space="preserve"><value>Zapisz ustawienia</value></data>
+  <data name="HopperCapacity" xml:space="preserve"><value>Pojemność zasobnika (kg)</value></data>
+  <data name="Language" xml:space="preserve"><value>Język</value></data>
+  <data name="Polish" xml:space="preserve"><value>Polski</value></data>
+  <data name="English" xml:space="preserve"><value>Angielski</value></data>
+  <data name="Theme" xml:space="preserve"><value>Motyw</value></data>
+  <data name="LightTheme" xml:space="preserve"><value>Jasny</value></data>
+  <data name="DarkTheme" xml:space="preserve"><value>Ciemny</value></data>
+  <data name="SystemTheme" xml:space="preserve"><value>Systemowy</value></data>
   <data name="Active" xml:space="preserve"><value>Aktywny</value></data>
   <data name="Closed" xml:space="preserve"><value>Zamknięty</value></data>
   <data name="Error" xml:space="preserve"><value>Operacja nie powiodła się</value></data>
