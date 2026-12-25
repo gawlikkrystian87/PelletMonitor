@@ -20,6 +20,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\PelletMonitor.Application\PelletMonitor.Application.csproj" />
+    <ProjectReference Include="..\..\src\PelletMonitor.Infrastructure\PelletMonitor.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>
