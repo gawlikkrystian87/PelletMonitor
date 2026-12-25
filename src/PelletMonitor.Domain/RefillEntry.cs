@@ -9,7 +9,8 @@ public sealed class RefillEntry
         RefillEntryType type,
         int bagCount,
         int bagWeightKg,
-        int initialQuantityKg = 0)
+        int initialQuantityKg = 0,
+        bool isHopperFull = false)
     {
         if (id == Guid.Empty)
         {
@@ -37,9 +38,19 @@ public sealed class RefillEntry
             {
                 throw new ArgumentException("A season start is a state reference and must not contain refill bags.");
             }
+
+            if (isHopperFull && initialQuantityKg != 0)
+            {
+                throw new ArgumentException("A full hopper cannot have an initial quantity.");
+            }
         }
         else
         {
+            if (initialQuantityKg != 0 || isHopperFull)
+            {
+                throw new ArgumentException("Only a season start can contain an initial hopper state.");
+            }
+
             if (bagCount <= 0)
             {
                 throw new ArgumentOutOfRangeException(nameof(bagCount), "Bag count must be positive.");
@@ -58,6 +69,7 @@ public sealed class RefillEntry
         BagCount = bagCount;
         BagWeightKg = bagWeightKg;
         InitialQuantityKg = initialQuantityKg;
+        IsHopperFull = type == RefillEntryType.SeasonStart && isHopperFull;
         TotalKg = type == RefillEntryType.SeasonStart ? 0 : checked(bagCount * bagWeightKg);
     }
 
@@ -65,7 +77,7 @@ public sealed class RefillEntry
 
     public Guid SeasonId { get; }
 
-    public DateOnly Date { get; }
+    public DateOnly Date { get; private set; }
 
     public RefillEntryType Type { get; }
 
@@ -73,13 +85,54 @@ public sealed class RefillEntry
 
     public int BagWeightKg { get; }
 
-    public int InitialQuantityKg { get; }
+    public int InitialQuantityKg { get; private set; }
+
+    public bool IsHopperFull { get; private set; }
 
     public int TotalKg { get; }
 
-    public static RefillEntry SeasonStart(Guid id, Guid seasonId, DateOnly date, int initialQuantityKg = 0)
+    public static RefillEntry SeasonStart(Guid id, Guid seasonId, DateOnly date)
     {
-        return new RefillEntry(id, seasonId, date, RefillEntryType.SeasonStart, 0, 0, initialQuantityKg);
+        return new RefillEntry(
+            id,
+            seasonId,
+            date,
+            RefillEntryType.SeasonStart,
+            0,
+            0,
+            0,
+            true);
+    }
+
+    public static RefillEntry SeasonStart(Guid id, Guid seasonId, DateOnly date, int initialQuantityKg)
+    {
+        return new RefillEntry(
+            id,
+            seasonId,
+            date,
+            RefillEntryType.SeasonStart,
+            0,
+            0,
+            initialQuantityKg,
+            initialQuantityKg == 0);
+    }
+
+    public static RefillEntry SeasonStart(
+        Guid id,
+        Guid seasonId,
+        DateOnly date,
+        int initialQuantityKg,
+        bool isHopperFull)
+    {
+        return new RefillEntry(
+            id,
+            seasonId,
+            date,
+            RefillEntryType.SeasonStart,
+            0,
+            0,
+            initialQuantityKg,
+            isHopperFull);
     }
 
     public static RefillEntry Regular(Guid id, Guid seasonId, DateOnly date, int bagCount, int bagWeightKg)
@@ -90,5 +143,42 @@ public sealed class RefillEntry
     public static RefillEntry SeasonEnd(Guid id, Guid seasonId, DateOnly date, int bagCount, int bagWeightKg)
     {
         return new RefillEntry(id, seasonId, date, RefillEntryType.SeasonEnd, bagCount, bagWeightKg);
+    }
+
+    internal void ChangeSeasonStart(DateOnly date, int initialQuantityKg, bool isHopperFull)
+    {
+        if (Type != RefillEntryType.SeasonStart)
+        {
+            throw new InvalidOperationException("Only a SeasonStart entry can change the initial hopper state.");
+        }
+
+        if (date > DateOnly.FromDateTime(DateTime.UtcNow))
+        {
+            throw new ArgumentOutOfRangeException(nameof(date), "Entry date cannot be in the future.");
+        }
+
+        if (initialQuantityKg < 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(initialQuantityKg), "Initial quantity cannot be negative.");
+        }
+
+        if (isHopperFull && initialQuantityKg != 0)
+        {
+            throw new ArgumentException("A full hopper cannot have an initial quantity.");
+        }
+
+        Date = date;
+        InitialQuantityKg = initialQuantityKg;
+        IsHopperFull = isHopperFull;
+    }
+
+    internal void ChangeDate(DateOnly date)
+    {
+        if (date > DateOnly.FromDateTime(DateTime.UtcNow))
+        {
+            throw new ArgumentOutOfRangeException(nameof(date), "Entry date cannot be in the future.");
+        }
+
+        Date = date;
     }
 }

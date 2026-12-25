@@ -57,6 +57,9 @@ namespace PelletMonitor.Infrastructure.Migrations
                     b.Property<int>("InitialQuantityKg")
                         .HasColumnType("INTEGER");
 
+                    b.Property<bool>("IsHopperFull")
+                        .HasColumnType("INTEGER");
+
                     b.Property<Guid>("SeasonId")
                         .HasColumnType("TEXT");
 

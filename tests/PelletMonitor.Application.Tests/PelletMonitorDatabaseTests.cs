@@ -1,4 +1,6 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Data.Sqlite;
 using PelletMonitor.Domain;
 using PelletMonitor.Infrastructure;
@@ -73,6 +75,43 @@ public sealed class PelletMonitorDatabaseTests
                 Guid.NewGuid(), season.Id, date, 2, 15));
 
             await Assert.ThrowsAsync<DbUpdateException>(() => dbContext.SaveChangesAsync());
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            if (File.Exists(databasePath))
+            {
+                File.Delete(databasePath);
+            }
+        }
+    }
+
+    [Fact]
+    public async Task FullHopperMigrationPreservesLegacySeasonStartMeaning()
+    {
+        var databasePath = Path.Combine(Path.GetTempPath(), $"pellet-monitor-{Guid.NewGuid():N}.db");
+
+        try
+        {
+            await using var dbContext = CreateContext(databasePath);
+            var migrator = dbContext.Database.GetService<IMigrator>();
+            await migrator.MigrateAsync("20261225121405_InitialCreate");
+
+            var hopperId = Guid.NewGuid();
+            var seasonId = Guid.NewGuid();
+            var startId = Guid.NewGuid();
+            var startDate = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-10);
+            await dbContext.Database.ExecuteSqlInterpolatedAsync(
+                $"INSERT INTO Hoppers (Id, CapacityKg, Name) VALUES ({hopperId}, 500, 'Main');");
+            await dbContext.Database.ExecuteSqlInterpolatedAsync(
+                $"INSERT INTO Seasons (Id, HopperId, Name, StartDate, EndDate) VALUES ({seasonId}, {hopperId}, '2026/2027', {startDate}, NULL);");
+            await dbContext.Database.ExecuteSqlInterpolatedAsync(
+                $"INSERT INTO RefillEntries (Id, SeasonId, Date, Type, BagCount, BagWeightKg, InitialQuantityKg, TotalKg) VALUES ({startId}, {seasonId}, {startDate}, 0, 0, 0, 0, 0);");
+
+            await migrator.MigrateAsync();
+
+            var migratedEntry = await dbContext.RefillEntries.SingleAsync();
+            Assert.True(migratedEntry.IsHopperFull);
         }
         finally
         {

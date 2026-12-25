@@ -72,7 +72,22 @@ public sealed class HopperSeasonAndRefillEntryTests
         var start = RefillEntry.SeasonStart(Guid.NewGuid(), seasonId, startDate, 80);
 
         Assert.Equal(80, start.InitialQuantityKg);
+        Assert.False(start.IsHopperFull);
         Assert.Equal(0, start.TotalKg);
+    }
+
+    [Fact]
+    public void SeasonStartDistinguishesFullHopperFromZeroInitialQuantity()
+    {
+        var seasonId = Guid.NewGuid();
+        var startDate = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-10);
+        var full = RefillEntry.SeasonStart(Guid.NewGuid(), seasonId, startDate);
+        var empty = RefillEntry.SeasonStart(Guid.NewGuid(), seasonId, startDate, 0, false);
+
+        Assert.True(full.IsHopperFull);
+        Assert.False(empty.IsHopperFull);
+        Assert.Equal(0, full.InitialQuantityKg);
+        Assert.Equal(0, empty.InitialQuantityKg);
     }
 
     [Fact]
@@ -124,5 +139,34 @@ public sealed class HopperSeasonAndRefillEntryTests
         Assert.Equal(endDate, season.EndDate);
         Assert.Throws<InvalidOperationException>(() =>
             season.AddEntry(RefillEntry.SeasonEnd(Guid.NewGuid(), seasonId, today, 1, 15)));
+    }
+
+    [Fact]
+    public void SeasonChangesStartAndEndOnlyWithinItsChronology()
+    {
+        var seasonId = Guid.NewGuid();
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var startDate = today.AddDays(-20);
+        var regularDate = today.AddDays(-10);
+        var endDate = today.AddDays(-5);
+        var season = new Season(seasonId, Guid.NewGuid(), "Original", startDate);
+
+        season.AddEntry(RefillEntry.SeasonStart(Guid.NewGuid(), seasonId, startDate));
+        season.AddEntry(RefillEntry.Regular(Guid.NewGuid(), seasonId, regularDate, 1, 15));
+        season.AddEntry(RefillEntry.SeasonEnd(Guid.NewGuid(), seasonId, endDate, 1, 15));
+
+        var earlierStart = startDate.AddDays(-1);
+        season.ChangeStart(earlierStart, 40, false);
+        var laterEnd = endDate.AddDays(1);
+        season.ChangeEndDate(laterEnd);
+
+        Assert.Equal(earlierStart, season.StartDate);
+        Assert.Equal(Season.CreateName(earlierStart), season.Name);
+        Assert.Equal(earlierStart, season.Entries.Single(entry => entry.Type == RefillEntryType.SeasonStart).Date);
+        Assert.Equal(40, season.Entries.Single(entry => entry.Type == RefillEntryType.SeasonStart).InitialQuantityKg);
+        Assert.Equal(laterEnd, season.EndDate);
+
+        Assert.Throws<InvalidOperationException>(() => season.ChangeStart(regularDate, 20, false));
+        Assert.Throws<InvalidOperationException>(() => season.ChangeEndDate(regularDate));
     }
 }

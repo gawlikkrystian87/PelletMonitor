@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore.Storage;
+using Microsoft.EntityFrameworkCore;
 using PelletMonitor.Application;
 
 namespace PelletMonitor.Infrastructure;
@@ -48,6 +49,7 @@ public sealed class UnitOfWork : IUnitOfWork
         await _transaction.CommitAsync(cancellationToken);
         await _transaction.DisposeAsync();
         _transaction = null;
+        _dbContext.ChangeTracker.Clear();
     }
 
     public async Task RollbackTransactionAsync(CancellationToken cancellationToken = default)
@@ -74,6 +76,11 @@ public sealed class UnitOfWork : IUnitOfWork
         {
             await action();
             await CommitTransactionAsync(cancellationToken);
+        }
+        catch (DbUpdateException exception)
+        {
+            await RollbackTransactionAsync(cancellationToken);
+            throw new PersistenceException("The data could not be saved.", exception);
         }
         catch
         {

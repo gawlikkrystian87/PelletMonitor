@@ -8,6 +8,8 @@ namespace PelletMonitor.Presentation;
 
 public partial class App : Avalonia.Application
 {
+    public static Func<MainViewModel>? MainViewModelFactory { get; set; }
+
     public override void Initialize()
     {
         AvaloniaXamlLoader.Load(this);
@@ -22,21 +24,28 @@ public partial class App : Avalonia.Application
         {
             desktop.MainWindow = new MainWindow
             {
-                DataContext = new MainViewModel()
+                DataContext = CreateMainViewModel()
             };
         }
         else if (ApplicationLifetime is IActivityApplicationLifetime singleViewFactoryApplicationLifetime)
         {
-            singleViewFactoryApplicationLifetime.MainViewFactory = () => new MainView { DataContext = new MainViewModel() };
+            singleViewFactoryApplicationLifetime.MainViewFactory =
+                () => new MainView { DataContext = CreateMainViewModel() };
         }
         else if (ApplicationLifetime is ISingleViewApplicationLifetime singleViewPlatform)
         {
             singleViewPlatform.MainView = new MainView
             {
-                DataContext = new MainViewModel()
+                DataContext = CreateMainViewModel()
             };
         }
 
         base.OnFrameworkInitializationCompleted();
+    }
+
+    private static MainViewModel CreateMainViewModel()
+    {
+        return MainViewModelFactory?.Invoke()
+            ?? throw new InvalidOperationException("The season management service has not been configured.");
     }
 }

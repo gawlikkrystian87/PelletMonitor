@@ -3,13 +3,17 @@ using Android.Runtime;
 using Avalonia;
 using Avalonia.Android;
 using Microsoft.EntityFrameworkCore;
+using PelletMonitor.Application;
 using PelletMonitor.Infrastructure;
+using PelletMonitor.Presentation.ViewModels;
 
 namespace PelletMonitor.App.Android
 {
     [Application]
     public class Application : AvaloniaAndroidApplication<Presentation.App>
     {
+        private PelletMonitorDbContext? _dbContext;
+
         protected Application(nint javaReference, JniHandleOwnership transfer) : base(javaReference, transfer)
         {
         }
@@ -27,14 +31,24 @@ namespace PelletMonitor.App.Android
                 .UseSqlite($"Data Source={databasePath}")
                 .Options;
 
-            using var dbContext = new PelletMonitorDbContext(options);
-            DatabaseInitializer.InitializeAsync(dbContext).GetAwaiter().GetResult();
+            _dbContext = new PelletMonitorDbContext(options);
+            DatabaseInitializer.InitializeAsync(_dbContext).GetAwaiter().GetResult();
+            Presentation.App.MainViewModelFactory = () =>
+                new MainViewModel(new SeasonManagementService(new UnitOfWork(
+                    _dbContext ?? throw new InvalidOperationException("The database is not initialized."))));
         }
 
         protected override AppBuilder CustomizeAppBuilder(AppBuilder builder)
         {
             return base.CustomizeAppBuilder(builder)
             .WithInterFont();
+        }
+
+        public override void OnTerminate()
+        {
+            _dbContext?.Dispose();
+            _dbContext = null;
+            base.OnTerminate();
         }
     }
 }

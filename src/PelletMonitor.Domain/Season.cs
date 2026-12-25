@@ -50,9 +50,9 @@ public sealed class Season
 
     public Guid HopperId { get; }
 
-    public string Name { get; }
+    public string Name { get; private set; }
 
-    public DateOnly StartDate { get; }
+    public DateOnly StartDate { get; private set; }
 
     public DateOnly? EndDate { get; private set; }
 
@@ -137,5 +137,78 @@ public sealed class Season
 
         _entries.Add(entry);
         _entries.Sort((left, right) => left.Date.CompareTo(right.Date));
+    }
+
+    public void ChangeStart(DateOnly date, int initialQuantityKg, bool isHopperFull)
+    {
+        ValidateDate(date, nameof(date));
+        var startEntry = _entries.SingleOrDefault(entry => entry.Type == RefillEntryType.SeasonStart)
+            ?? throw new InvalidOperationException("The season has no SeasonStart entry.");
+
+        var firstRegularDate = _entries
+            .Where(entry => entry.Type == RefillEntryType.Regular)
+            .Select(entry => (DateOnly?)entry.Date)
+            .Min();
+        if (firstRegularDate.HasValue && date >= firstRegularDate.Value)
+        {
+            throw new InvalidOperationException("SeasonStart must be earlier than the first Regular entry.");
+        }
+
+        if (EndDate.HasValue && date >= EndDate.Value)
+        {
+            throw new InvalidOperationException("SeasonStart must be earlier than SeasonEnd.");
+        }
+
+        startEntry.ChangeSeasonStart(date, initialQuantityKg, isHopperFull);
+        StartDate = date;
+        Name = CreateName(date);
+        _entries.Sort((left, right) => left.Date.CompareTo(right.Date));
+    }
+
+    public void ChangeEndDate(DateOnly date)
+    {
+        ValidateDate(date, nameof(date));
+        var endEntry = _entries.SingleOrDefault(entry => entry.Type == RefillEntryType.SeasonEnd)
+            ?? throw new InvalidOperationException("The season has no SeasonEnd entry.");
+
+        if (date <= StartDate)
+        {
+            throw new InvalidOperationException("SeasonEnd must be later than SeasonStart.");
+        }
+
+        var lastRegularDate = _entries
+            .Where(entry => entry.Type == RefillEntryType.Regular)
+            .Select(entry => (DateOnly?)entry.Date)
+            .Max();
+        if (lastRegularDate.HasValue && date <= lastRegularDate.Value)
+        {
+            throw new InvalidOperationException("SeasonEnd must be later than the last Regular entry.");
+        }
+
+        endEntry.ChangeDate(date);
+        EndDate = date;
+        _entries.Sort((left, right) => left.Date.CompareTo(right.Date));
+    }
+
+    public void ChangeInitialState(int initialQuantityKg, bool isHopperFull)
+    {
+        var startEntry = _entries.SingleOrDefault(entry => entry.Type == RefillEntryType.SeasonStart)
+            ?? throw new InvalidOperationException("The season has no SeasonStart entry.");
+        startEntry.ChangeSeasonStart(StartDate, initialQuantityKg, isHopperFull);
+    }
+
+    public static string CreateName(DateOnly startDate)
+    {
+        return string.Create(
+            System.Globalization.CultureInfo.InvariantCulture,
+            $"{startDate.Year:0000}/{startDate.Year + 1:0000}");
+    }
+
+    private static void ValidateDate(DateOnly date, string parameterName)
+    {
+        if (date > DateOnly.FromDateTime(DateTime.UtcNow))
+        {
+            throw new ArgumentOutOfRangeException(parameterName, "Season date cannot be in the future.");
+        }
     }
 }
