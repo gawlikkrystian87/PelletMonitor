@@ -4,6 +4,8 @@ namespace PelletMonitor.Application;
 
 public sealed class SeasonManagementService(IUnitOfWork unitOfWork) : ISeasonManagementService
 {
+    private const int InitialDefaultBagWeightKg = 15;
+
     public Task<IReadOnlyList<Hopper>> GetHoppersAsync(CancellationToken cancellationToken = default)
     {
         return unitOfWork.Hoppers.GetAllAsync(cancellationToken);
@@ -14,6 +16,33 @@ public sealed class SeasonManagementService(IUnitOfWork unitOfWork) : ISeasonMan
         CancellationToken cancellationToken = default)
     {
         return unitOfWork.Seasons.GetChronologicalAsync(hopperId, cancellationToken);
+    }
+
+    public async Task<int> GetDefaultBagWeightKgAsync(CancellationToken cancellationToken = default)
+    {
+        var settings = await unitOfWork.Settings.GetCurrentAsync(cancellationToken);
+        if (settings is not null)
+        {
+            return settings.DefaultBagWeightKg;
+        }
+
+        settings = await ExecuteTransactionAsync(
+            () => GetOrCreateSettingsAsync(cancellationToken),
+            cancellationToken);
+        return settings.DefaultBagWeightKg;
+    }
+
+    public async Task ChangeDefaultBagWeightKgAsync(
+        int bagWeightKg,
+        CancellationToken cancellationToken = default)
+    {
+        ValidatePositive(bagWeightKg, "Bag weight");
+        await unitOfWork.ExecuteInTransactionAsync(async () =>
+        {
+            var settings = await GetOrCreateSettingsAsync(cancellationToken);
+            settings.ChangeDefaultBagWeight(bagWeightKg);
+            unitOfWork.Settings.Update(settings);
+        }, cancellationToken);
     }
 
     public async Task<Hopper> CreateHopperAsync(
@@ -30,6 +59,9 @@ public sealed class SeasonManagementService(IUnitOfWork unitOfWork) : ISeasonMan
             }
 
             await unitOfWork.Hoppers.AddAsync(hopper, cancellationToken);
+            await unitOfWork.Settings.AddAsync(
+                new Settings(Guid.NewGuid(), InitialDefaultBagWeightKg, capacityKg),
+                cancellationToken);
             return hopper;
         }, cancellationToken);
     }
@@ -107,6 +139,108 @@ public sealed class SeasonManagementService(IUnitOfWork unitOfWork) : ISeasonMan
             }
 
             await SaveSeasonAsync(season, null, endEntry, cancellationToken);
+        }, cancellationToken);
+    }
+
+    public async Task<RefillEntry> CreateRegularEntryAsync(
+        Guid seasonId,
+        DateOnly date,
+        int bagCount,
+        int? bagWeightKg = null,
+        CancellationToken cancellationToken = default)
+    {
+        return await ExecuteTransactionAsync(async () =>
+        {
+            var season = await GetSeasonAsync(seasonId, cancellationToken);
+            ValidateNotFutureDate(date);
+            ValidatePositive(bagCount, "Bag count");
+            var weight = bagWeightKg ?? (await GetOrCreateSettingsAsync(cancellationToken)).DefaultBagWeightKg;
+            ValidatePositive(weight, "Bag weight");
+
+            RefillEntry entry;
+            try
+            {
+                entry = RefillEntry.Regular(Guid.NewGuid(), season.Id, date, bagCount, weight);
+            }
+            catch (OverflowException)
+            {
+                throw new BusinessRuleException("Total refill quantity exceeds the supported range.");
+            }
+
+            try
+            {
+                season.AddEntry(entry);
+            }
+            catch (InvalidOperationException exception)
+            {
+                throw new BusinessRuleException(exception.Message);
+            }
+
+            await unitOfWork.RefillEntries.AddAsync(entry, cancellationToken);
+            return entry;
+        }, cancellationToken);
+    }
+
+    public async Task ChangeRegularEntryAsync(
+        Guid entryId,
+        DateOnly date,
+        int bagCount,
+        int bagWeightKg,
+        CancellationToken cancellationToken = default)
+    {
+        await unitOfWork.ExecuteInTransactionAsync(async () =>
+        {
+            var existingEntry = await unitOfWork.RefillEntries.GetByIdAsync(entryId, cancellationToken)
+                ?? throw new BusinessRuleException("The selected refill entry does not exist.");
+            var season = await GetSeasonAsync(existingEntry.SeasonId, cancellationToken);
+            ValidateNotFutureDate(date);
+            ValidatePositive(bagCount, "Bag count");
+            ValidatePositive(bagWeightKg, "Bag weight");
+
+            try
+            {
+                season.ChangeRegularEntry(entryId, date, bagCount, bagWeightKg);
+            }
+            catch (InvalidOperationException exception)
+            {
+                throw new BusinessRuleException(exception.Message);
+            }
+            catch (OverflowException)
+            {
+                throw new BusinessRuleException("Total refill quantity exceeds the supported range.");
+            }
+
+            var changedEntry = season.Entries.Single(entry => entry.Id == entryId);
+            unitOfWork.RefillEntries.Update(changedEntry);
+        }, cancellationToken);
+    }
+
+    public async Task DeleteRegularEntryAsync(
+        Guid entryId,
+        bool confirmed,
+        CancellationToken cancellationToken = default)
+    {
+        if (!confirmed)
+        {
+            throw new BusinessRuleException("Confirm deleting the Regular entry.");
+        }
+
+        await unitOfWork.ExecuteInTransactionAsync(async () =>
+        {
+            var existingEntry = await unitOfWork.RefillEntries.GetByIdAsync(entryId, cancellationToken)
+                ?? throw new BusinessRuleException("The selected refill entry does not exist.");
+            var season = await GetSeasonAsync(existingEntry.SeasonId, cancellationToken);
+
+            try
+            {
+                season.RemoveRegularEntry(entryId);
+            }
+            catch (InvalidOperationException exception)
+            {
+                throw new BusinessRuleException(exception.Message);
+            }
+
+            unitOfWork.RefillEntries.Remove(existingEntry);
         }, cancellationToken);
     }
 
@@ -227,6 +361,21 @@ public sealed class SeasonManagementService(IUnitOfWork unitOfWork) : ISeasonMan
     {
         return await unitOfWork.Seasons.GetByIdAsync(seasonId, cancellationToken)
             ?? throw new BusinessRuleException("The selected season does not exist.");
+    }
+
+    private async Task<Settings> GetOrCreateSettingsAsync(CancellationToken cancellationToken)
+    {
+        var settings = await unitOfWork.Settings.GetCurrentAsync(cancellationToken);
+        if (settings is not null)
+        {
+            return settings;
+        }
+
+        var hopper = (await unitOfWork.Hoppers.GetAllAsync(cancellationToken)).SingleOrDefault()
+            ?? throw new BusinessRuleException("Set up a hopper before configuring bag weight.");
+        settings = new Settings(Guid.NewGuid(), InitialDefaultBagWeightKg, hopper.CapacityKg);
+        await unitOfWork.Settings.AddAsync(settings, cancellationToken);
+        return settings;
     }
 
     private async Task<IReadOnlyList<Season>> GetLaterSeasonsAsync(

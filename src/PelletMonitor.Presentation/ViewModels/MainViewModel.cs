@@ -22,6 +22,9 @@ public partial class MainViewModel(ISeasonManagementService seasonManagementServ
     public partial Season? SelectedSeason { get; set; }
 
     [ObservableProperty]
+    public partial SeasonEntryViewModel? SelectedEntry { get; set; }
+
+    [ObservableProperty]
     public partial string HopperNameInput { get; set; } = string.Empty;
 
     [ObservableProperty]
@@ -46,6 +49,27 @@ public partial class MainViewModel(ISeasonManagementService seasonManagementServ
     public partial string CloseSeasonBagWeight { get; set; } = "15";
 
     [ObservableProperty]
+    public partial string DefaultBagWeight { get; set; } = "15";
+
+    [ObservableProperty]
+    public partial string NewRegularDate { get; set; } = TodayText();
+
+    [ObservableProperty]
+    public partial string NewRegularBagCount { get; set; } = "1";
+
+    [ObservableProperty]
+    public partial string NewRegularBagWeight { get; set; } = "15";
+
+    [ObservableProperty]
+    public partial string EditRegularDate { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string EditRegularBagCount { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string EditRegularBagWeight { get; set; } = string.Empty;
+
+    [ObservableProperty]
     public partial string EditSeasonStartDate { get; set; } = TodayText();
 
     [ObservableProperty]
@@ -59,6 +83,9 @@ public partial class MainViewModel(ISeasonManagementService seasonManagementServ
 
     [ObservableProperty]
     public partial bool ConfirmDelete { get; set; }
+
+    [ObservableProperty]
+    public partial bool ConfirmDeleteRegular { get; set; }
 
     [ObservableProperty]
     public partial bool HopperSetupNeeded { get; set; }
@@ -77,6 +104,9 @@ public partial class MainViewModel(ISeasonManagementService seasonManagementServ
 
     [ObservableProperty]
     public partial bool SelectedSeasonClosed { get; set; }
+
+    [ObservableProperty]
+    public partial bool SelectedEntryIsRegular { get; set; }
 
     [ObservableProperty]
     public partial string ErrorMessage { get; set; } = string.Empty;
@@ -157,6 +187,79 @@ public partial class MainViewModel(ISeasonManagementService seasonManagementServ
     }
 
     [RelayCommand]
+    private async Task SaveDefaultBagWeightAsync()
+    {
+        if (!TryParsePositiveInteger(DefaultBagWeight, out var bagWeightKg))
+        {
+            ErrorMessage = $"{UiText.Error}: {UiText.DefaultBagWeight}";
+            return;
+        }
+
+        await RunOperationAsync(async () =>
+        {
+            await seasonManagementService.ChangeDefaultBagWeightKgAsync(bagWeightKg);
+        });
+    }
+
+    [RelayCommand]
+    private async Task CreateRegularEntryAsync()
+    {
+        if (SelectedSeason is null ||
+            !TryParseDate(NewRegularDate, out var date) ||
+            !TryParsePositiveInteger(NewRegularBagCount, out var bagCount) ||
+            !TryParsePositiveInteger(NewRegularBagWeight, out var bagWeightKg))
+        {
+            ErrorMessage = $"{UiText.Error}: {UiText.AddRegular}";
+            return;
+        }
+
+        var seasonId = SelectedSeason.Id;
+        await RunOperationAsync(async () =>
+        {
+            await seasonManagementService.CreateRegularEntryAsync(seasonId, date, bagCount, bagWeightKg);
+        });
+    }
+
+    [RelayCommand]
+    private async Task SaveRegularEntryAsync()
+    {
+        if (SelectedEntry is not { IsRegular: true } entry ||
+            !TryParseDate(EditRegularDate, out var date) ||
+            !TryParsePositiveInteger(EditRegularBagCount, out var bagCount) ||
+            !TryParsePositiveInteger(EditRegularBagWeight, out var bagWeightKg))
+        {
+            ErrorMessage = $"{UiText.Error}: {UiText.EditRegular}";
+            return;
+        }
+
+        await RunOperationAsync(async () =>
+        {
+            await seasonManagementService.ChangeRegularEntryAsync(
+                entry.EntryId,
+                date,
+                bagCount,
+                bagWeightKg);
+        });
+    }
+
+    [RelayCommand]
+    private async Task DeleteRegularEntryAsync()
+    {
+        if (SelectedEntry is not { IsRegular: true } entry)
+        {
+            return;
+        }
+
+        await RunOperationAsync(async () =>
+        {
+            await seasonManagementService.DeleteRegularEntryAsync(
+                entry.EntryId,
+                ConfirmDeleteRegular);
+            ConfirmDeleteRegular = false;
+        });
+    }
+
+    [RelayCommand]
     private async Task SaveSeasonStartAsync()
     {
         if (SelectedSeason is null ||
@@ -212,10 +315,12 @@ public partial class MainViewModel(ISeasonManagementService seasonManagementServ
 
     partial void OnSelectedSeasonChanged(Season? value)
     {
+        SelectedEntry = null;
         HasSelectedSeason = value is not null;
         SelectedSeasonActive = value?.IsActive ?? false;
         SelectedSeasonClosed = value is not null && !value.IsActive;
         ConfirmDelete = false;
+        ConfirmDeleteRegular = false;
         if (value is null)
         {
             SelectedEntries.Clear();
@@ -229,6 +334,23 @@ public partial class MainViewModel(ISeasonManagementService seasonManagementServ
         EditSeasonInitialQuantity = EditSeasonIsFull ? string.Empty : startEntry?.InitialQuantityKg.ToString(CultureInfo.CurrentCulture) ?? "0";
         SelectedEntries = new ObservableCollection<SeasonEntryViewModel>(
             value.Entries.OrderBy(entry => entry.Date).Select(SeasonEntryViewModel.From));
+    }
+
+    partial void OnSelectedEntryChanged(SeasonEntryViewModel? value)
+    {
+        SelectedEntryIsRegular = value?.IsRegular ?? false;
+        ConfirmDeleteRegular = false;
+        if (value is null || !value.IsRegular)
+        {
+            EditRegularDate = string.Empty;
+            EditRegularBagCount = string.Empty;
+            EditRegularBagWeight = string.Empty;
+            return;
+        }
+
+        EditRegularDate = value.Date;
+        EditRegularBagCount = value.BagCount.ToString(CultureInfo.CurrentCulture);
+        EditRegularBagWeight = value.BagWeightKg.ToString(CultureInfo.CurrentCulture);
     }
 
     private async Task ReloadAsync()
@@ -247,6 +369,10 @@ public partial class MainViewModel(ISeasonManagementService seasonManagementServ
         }
 
         _currentHopperId = hoppers[0].Id;
+        var defaultBagWeightKg = await seasonManagementService.GetDefaultBagWeightKgAsync();
+        DefaultBagWeight = defaultBagWeightKg.ToString(CultureInfo.CurrentCulture);
+        NewRegularBagWeight = DefaultBagWeight;
+        CloseSeasonBagWeight = DefaultBagWeight;
         var seasons = await seasonManagementService.GetSeasonsAsync(_currentHopperId.Value);
         Seasons = new ObservableCollection<Season>(seasons);
         NoSeasonsVisible = seasons.Count == 0;

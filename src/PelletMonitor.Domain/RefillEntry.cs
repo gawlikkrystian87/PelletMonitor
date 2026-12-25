@@ -81,15 +81,15 @@ public sealed class RefillEntry
 
     public RefillEntryType Type { get; }
 
-    public int BagCount { get; }
+    public int BagCount { get; private set; }
 
-    public int BagWeightKg { get; }
+    public int BagWeightKg { get; private set; }
 
     public int InitialQuantityKg { get; private set; }
 
     public bool IsHopperFull { get; private set; }
 
-    public int TotalKg { get; }
+    public int TotalKg { get; private set; }
 
     public static RefillEntry SeasonStart(Guid id, Guid seasonId, DateOnly date)
     {
@@ -180,5 +180,34 @@ public sealed class RefillEntry
         }
 
         Date = date;
+    }
+
+    internal void ChangeRegular(DateOnly date, int bagCount, int bagWeightKg)
+    {
+        if (Type != RefillEntryType.Regular)
+        {
+            throw new InvalidOperationException("Only a Regular entry can be edited.");
+        }
+
+        if (date > DateOnly.FromDateTime(DateTime.UtcNow))
+        {
+            throw new ArgumentOutOfRangeException(nameof(date), "Entry date cannot be in the future.");
+        }
+
+        if (bagCount <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(bagCount), "Bag count must be positive.");
+        }
+
+        if (bagWeightKg <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(bagWeightKg), "Bag weight must be positive.");
+        }
+
+        var totalKg = checked(bagCount * bagWeightKg);
+        Date = date;
+        BagCount = bagCount;
+        BagWeightKg = bagWeightKg;
+        TotalKg = totalKg;
     }
 }

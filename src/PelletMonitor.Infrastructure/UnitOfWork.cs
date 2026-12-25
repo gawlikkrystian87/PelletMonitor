@@ -15,6 +15,7 @@ public sealed class UnitOfWork : IUnitOfWork
         Hoppers = new HopperRepository(dbContext);
         Seasons = new SeasonRepository(dbContext);
         RefillEntries = new RefillEntryRepository(dbContext);
+        Settings = new SettingsRepository(dbContext);
     }
 
     public IHopperRepository Hoppers { get; }
@@ -22,6 +23,8 @@ public sealed class UnitOfWork : IUnitOfWork
     public ISeasonRepository Seasons { get; }
 
     public IRefillEntryRepository RefillEntries { get; }
+
+    public ISettingsRepository Settings { get; }
 
     public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {

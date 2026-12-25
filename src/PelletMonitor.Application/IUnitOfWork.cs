@@ -8,6 +8,8 @@ public interface IUnitOfWork
 
     IRefillEntryRepository RefillEntries { get; }
 
+    ISettingsRepository Settings { get; }
+
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 
     Task BeginTransactionAsync(CancellationToken cancellationToken = default);

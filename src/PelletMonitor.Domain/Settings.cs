@@ -43,11 +43,23 @@ public sealed class Settings
 
     public Guid Id { get; }
 
-    public int DefaultBagWeightKg { get; }
+    public int DefaultBagWeightKg { get; private set; }
 
     public int HopperCapacityKg { get; }
 
     public string Language { get; }
 
     public string Theme { get; }
+
+    public void ChangeDefaultBagWeight(int defaultBagWeightKg)
+    {
+        if (defaultBagWeightKg <= 0)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(defaultBagWeightKg),
+                "Default bag weight must be positive.");
+        }
+
+        DefaultBagWeightKg = defaultBagWeightKg;
+    }
 }

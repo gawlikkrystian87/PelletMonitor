@@ -112,6 +112,131 @@ public sealed class SeasonManagementServiceTests
         }
     }
 
+    [Fact]
+    public async Task DefaultBagWeightIsPersistedAndDoesNotChangeHistoricalEntries()
+    {
+        var databasePath = CreateDatabasePath();
+        try
+        {
+            await using var dbContext = await CreateContextAsync(databasePath);
+            var service = new SeasonManagementService(new UnitOfWork(dbContext));
+            var hopper = await service.CreateHopperAsync("Main", 500);
+            var season = await service.CreateSeasonAsync(hopper.Id, Today().AddDays(-20), 0, true);
+
+            Assert.Equal(15, await service.GetDefaultBagWeightKgAsync());
+            var historical = await service.CreateRegularEntryAsync(
+                season.Id,
+                season.StartDate.AddDays(5),
+                2);
+
+            await Assert.ThrowsAsync<BusinessRuleException>(() =>
+                service.ChangeDefaultBagWeightKgAsync(0));
+            await service.ChangeDefaultBagWeightKgAsync(20);
+            var later = await service.CreateRegularEntryAsync(
+                season.Id,
+                season.StartDate.AddDays(10),
+                3);
+
+            var storedHistorical = await new UnitOfWork(dbContext).RefillEntries.GetByIdAsync(historical.Id);
+            Assert.NotNull(storedHistorical);
+            Assert.Equal(15, storedHistorical.BagWeightKg);
+            Assert.Equal(30, storedHistorical.TotalKg);
+            Assert.Equal(20, later.BagWeightKg);
+            Assert.Equal(60, later.TotalKg);
+            Assert.Equal(20, await service.GetDefaultBagWeightKgAsync());
+        }
+        finally
+        {
+            DeleteDatabase(databasePath);
+        }
+    }
+
+    [Fact]
+    public async Task RegularEntryCreationRejectsInvalidQuantitiesFutureDatesAndOverflow()
+    {
+        var databasePath = CreateDatabasePath();
+        try
+        {
+            await using var dbContext = await CreateContextAsync(databasePath);
+            var service = new SeasonManagementService(new UnitOfWork(dbContext));
+            var hopper = await service.CreateHopperAsync("Main", 500);
+            var season = await service.CreateSeasonAsync(hopper.Id, Today().AddDays(-10), 0, true);
+            var entryDate = season.StartDate.AddDays(2);
+
+            await Assert.ThrowsAsync<BusinessRuleException>(() =>
+                service.CreateRegularEntryAsync(season.Id, entryDate, 0, 15));
+            await Assert.ThrowsAsync<BusinessRuleException>(() =>
+                service.CreateRegularEntryAsync(season.Id, entryDate, 1, 0));
+            await Assert.ThrowsAsync<BusinessRuleException>(() =>
+                service.CreateRegularEntryAsync(season.Id, Today().AddDays(1), 1, 15));
+            await Assert.ThrowsAsync<BusinessRuleException>(() =>
+                service.CreateRegularEntryAsync(season.Id, entryDate, int.MaxValue, 2));
+
+            var storedSeason = await new UnitOfWork(dbContext).Seasons.GetByIdAsync(season.Id);
+            Assert.NotNull(storedSeason);
+            Assert.Single(storedSeason.Entries);
+        }
+        finally
+        {
+            DeleteDatabase(databasePath);
+        }
+    }
+
+    [Fact]
+    public async Task RegularEntriesSupportBackdatingEditingAndConfirmedDeletionInClosedSeasons()
+    {
+        var databasePath = CreateDatabasePath();
+        try
+        {
+            await using var dbContext = await CreateContextAsync(databasePath);
+            var service = new SeasonManagementService(new UnitOfWork(dbContext));
+            var hopper = await service.CreateHopperAsync("Main", 500);
+            var season = await service.CreateSeasonAsync(hopper.Id, Today().AddDays(-30), 0, true);
+            var laterDate = season.StartDate.AddDays(10);
+            var later = await service.CreateRegularEntryAsync(season.Id, laterDate, 1, 15);
+            var backdated = await service.CreateRegularEntryAsync(
+                season.Id,
+                season.StartDate.AddDays(5),
+                2,
+                15);
+            var endDate = season.StartDate.AddDays(20);
+            await service.CloseSeasonAsync(season.Id, endDate, 1, 15);
+
+            var editedDate = season.StartDate.AddDays(7);
+            await service.ChangeRegularEntryAsync(backdated.Id, editedDate, 3, 20);
+            var storedSeason = await new UnitOfWork(dbContext).Seasons.GetByIdAsync(season.Id);
+            Assert.NotNull(storedSeason);
+            Assert.Equal(
+                new[] { season.StartDate, editedDate, laterDate, endDate },
+                storedSeason.Entries.Select(entry => entry.Date));
+            var editedEntry = storedSeason.Entries.Single(entry => entry.Id == backdated.Id);
+            Assert.Equal(3, editedEntry.BagCount);
+            Assert.Equal(20, editedEntry.BagWeightKg);
+            Assert.Equal(60, editedEntry.TotalKg);
+
+            await Assert.ThrowsAsync<BusinessRuleException>(() =>
+                service.ChangeRegularEntryAsync(backdated.Id, laterDate, 4, 20));
+            await Assert.ThrowsAsync<BusinessRuleException>(() =>
+                service.CreateRegularEntryAsync(season.Id, endDate, 1, 15));
+            await Assert.ThrowsAsync<BusinessRuleException>(() =>
+                service.DeleteRegularEntryAsync(backdated.Id, false));
+
+            await service.DeleteRegularEntryAsync(backdated.Id, true);
+            await service.DeleteRegularEntryAsync(later.Id, true);
+            storedSeason = await new UnitOfWork(dbContext).Seasons.GetByIdAsync(season.Id);
+            Assert.NotNull(storedSeason);
+            Assert.False(storedSeason.IsActive);
+            Assert.Equal(
+                new[] { RefillEntryType.SeasonStart, RefillEntryType.SeasonEnd },
+                storedSeason.Entries.Select(entry => entry.Type));
+            Assert.Equal(endDate, storedSeason.EndDate);
+        }
+        finally
+        {
+            DeleteDatabase(databasePath);
+        }
+    }
+
     private static string CreateDatabasePath()
     {
         return Path.Combine(Path.GetTempPath(), $"pellet-monitor-{Guid.NewGuid():N}.db");

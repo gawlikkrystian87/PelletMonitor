@@ -42,3 +42,8 @@ public interface IRefillEntryRepository : IRepository<RefillEntry>
         DateOnly endDate,
         CancellationToken cancellationToken = default);
 }
+
+public interface ISettingsRepository : IRepository<Settings>
+{
+    Task<Settings?> GetCurrentAsync(CancellationToken cancellationToken = default);
+}
