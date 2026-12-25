@@ -19,6 +19,8 @@ sealed class Program
             .MinimumLevel.Information()
             .WriteTo.File("logs/pellet-monitor-.log", rollingInterval: RollingInterval.Day)
             .CreateLogger();
+        Presentation.App.UnexpectedExceptionLogger =
+            exception => Log.Error(exception, "Unexpected presentation operation failed");
 
         try
         {

@@ -28,6 +28,11 @@ public sealed class UiText : INotifyPropertyChanged
     public string CreateHopper => Get(nameof(CreateHopper));
     public string SeasonManagement => Get(nameof(SeasonManagement));
     public string Dashboard => Get(nameof(Dashboard));
+    public string NavigationDashboard => Get(nameof(NavigationDashboard));
+    public string NavigationSeasons => Get(nameof(NavigationSeasons));
+    public string NavigationEntries => Get(nameof(NavigationEntries));
+    public string NavigationStatistics => Get(nameof(NavigationStatistics));
+    public string NavigationSettings => Get(nameof(NavigationSettings));
     public string CurrentSeason => Get(nameof(CurrentSeason));
     public string TotalConsumption => Get(nameof(TotalConsumption));
     public string AverageDailyConsumption => Get(nameof(AverageDailyConsumption));

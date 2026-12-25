@@ -11,6 +11,11 @@
   <data name="CreateHopper" xml:space="preserve"><value>Zapisz zasobnik</value></data>
   <data name="SeasonManagement" xml:space="preserve"><value>Zarządzanie sezonami</value></data>
   <data name="Dashboard" xml:space="preserve"><value>Panel główny</value></data>
+  <data name="NavigationDashboard" xml:space="preserve"><value>Start</value></data>
+  <data name="NavigationSeasons" xml:space="preserve"><value>Sezony</value></data>
+  <data name="NavigationEntries" xml:space="preserve"><value>Wpisy</value></data>
+  <data name="NavigationStatistics" xml:space="preserve"><value>Stat.</value></data>
+  <data name="NavigationSettings" xml:space="preserve"><value>Ust.</value></data>
   <data name="CurrentSeason" xml:space="preserve"><value>Bieżący sezon</value></data>
   <data name="TotalConsumption" xml:space="preserve"><value>Łączne zużycie</value></data>
   <data name="AverageDailyConsumption" xml:space="preserve"><value>Średnie zużycie dzienne</value></data>
