@@ -16,6 +16,9 @@ public partial class MainViewModel(ISeasonManagementService seasonManagementServ
     public partial ObservableCollection<Season> Seasons { get; set; } = new();
 
     [ObservableProperty]
+    public partial ObservableCollection<SeasonStatisticsViewModel> SeasonStatistics { get; set; } = new();
+
+    [ObservableProperty]
     public partial ObservableCollection<SeasonEntryViewModel> SelectedEntries { get; set; } = new();
 
     [ObservableProperty]
@@ -140,6 +143,18 @@ public partial class MainViewModel(ISeasonManagementService seasonManagementServ
 
     [ObservableProperty]
     public partial string DashboardDaysSinceLastRefill { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string StatisticsRangeStart { get; set; } = DateText(DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-30));
+
+    [ObservableProperty]
+    public partial string StatisticsRangeEnd { get; set; } = TodayText();
+
+    [ObservableProperty]
+    public partial string StatisticsRangeConsumption { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial bool StatisticsRangeResultVisible { get; set; }
 
     [ObservableProperty]
     public partial bool HopperManagementVisible { get; set; }
@@ -373,6 +388,38 @@ public partial class MainViewModel(ISeasonManagementService seasonManagementServ
         HistoryTimelineVisible = true;
     }
 
+    [RelayCommand]
+    private void CalculateStatisticsRange()
+    {
+        ErrorMessage = string.Empty;
+        StatisticsRangeResultVisible = false;
+        if (!TryParseDate(StatisticsRangeStart, out var startDate) ||
+            !TryParseDate(StatisticsRangeEnd, out var endDate))
+        {
+            ErrorMessage = $"{UiText.Error}: {UiText.DateRangeConsumption}";
+            return;
+        }
+
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        if (endDate < startDate || startDate > today || endDate > today)
+        {
+            ErrorMessage = $"{UiText.Error}: {UiText.DateRangeConsumption}";
+            return;
+        }
+
+        try
+        {
+            var totalConsumptionKg = Seasons.Sum(
+                season => season.CalculateConsumptionInRange(startDate, endDate, today));
+            StatisticsRangeConsumption = NumericTextFormatter.Format(totalConsumptionKg);
+            StatisticsRangeResultVisible = true;
+        }
+        catch (InvalidOperationException exception)
+        {
+            SetError(exception);
+        }
+    }
+
     partial void OnSelectedSeasonChanged(Season? value)
     {
         SelectedEntry = null;
@@ -448,6 +495,7 @@ public partial class MainViewModel(ISeasonManagementService seasonManagementServ
             SelectedSeason = null;
             NoSeasonsVisible = false;
             UpdateDashboard(Array.Empty<Season>(), DateOnly.FromDateTime(DateTime.UtcNow));
+            SeasonStatistics.Clear();
             return;
         }
 
@@ -471,7 +519,21 @@ public partial class MainViewModel(ISeasonManagementService seasonManagementServ
         RefreshHistoryEntries();
         NoSeasonsVisible = seasons.Count == 0;
         UpdateDashboard(seasons, DateOnly.FromDateTime(DateTime.UtcNow));
+        UpdateSeasonStatistics(seasons, DateOnly.FromDateTime(DateTime.UtcNow));
         SelectedSeason = seasons.FirstOrDefault(season => season.Id == currentSeasonId) ?? seasons.LastOrDefault();
+    }
+
+    private void UpdateSeasonStatistics(IReadOnlyList<Season> seasons, DateOnly today)
+    {
+        var maximumSeasonConsumptionKg = seasons
+            .Select(season => season.CalculateConsumption(today).TotalConsumptionKg)
+            .DefaultIfEmpty(0)
+            .Max();
+        SeasonStatistics = new ObservableCollection<SeasonStatisticsViewModel>(
+            seasons.Select(season => SeasonStatisticsViewModel.From(
+                season,
+                today,
+                maximumSeasonConsumptionKg)));
     }
 
     private void RefreshHistoryEntries()

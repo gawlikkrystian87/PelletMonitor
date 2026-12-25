@@ -100,6 +100,39 @@ public sealed class SeasonConsumptionTests
     }
 
     [Fact]
+    public void CalculateConsumptionInRangeAllocatesInclusiveDaysAndExcludesFutureDays()
+    {
+        var today = Today();
+        var startDate = today.AddDays(-10);
+        var season = CreateSeason(startDate);
+        season.AddEntry(RefillEntry.Regular(Guid.NewGuid(), season.Id, startDate.AddDays(4), 2, 20));
+        season.AddEntry(RefillEntry.Regular(Guid.NewGuid(), season.Id, startDate.AddDays(7), 3, 15));
+        season.AddEntry(RefillEntry.SeasonEnd(Guid.NewGuid(), season.Id, today, 1, 15));
+
+        var partialRange = season.CalculateConsumptionInRange(
+            startDate.AddDays(3),
+            startDate.AddDays(6),
+            today);
+        var singleDay = season.CalculateConsumptionInRange(
+            startDate.AddDays(4),
+            startDate.AddDays(4),
+            today);
+        var rangeIncludingFuture = season.CalculateConsumptionInRange(
+            startDate,
+            today.AddDays(3),
+            today);
+        var futureOnlyRange = season.CalculateConsumptionInRange(
+            today.AddDays(1),
+            today.AddDays(3),
+            today);
+
+        Assert.Equal(50m, partialRange);
+        Assert.Equal(10m, singleDay);
+        Assert.Equal(100m, rangeIncludingFuture);
+        Assert.Equal(0m, futureOnlyRange);
+    }
+
+    [Fact]
     public void CalculateConsumptionRequiresASeasonStartEntry()
     {
         var season = new Season(Guid.NewGuid(), Guid.NewGuid(), "Winter", Today().AddDays(-1));
