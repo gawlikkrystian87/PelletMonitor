@@ -94,6 +94,39 @@ public partial class MainViewModel(ISeasonManagementService seasonManagementServ
     public partial bool NoSeasonsVisible { get; set; }
 
     [ObservableProperty]
+    public partial bool ActiveSeasonDashboardVisible { get; set; }
+
+    [ObservableProperty]
+    public partial bool NoActiveSeasonVisible { get; set; }
+
+    [ObservableProperty]
+    public partial bool DashboardAverageDailyConsumptionVisible { get; set; }
+
+    [ObservableProperty]
+    public partial bool DashboardLastRefillVisible { get; set; }
+
+    [ObservableProperty]
+    public partial bool DashboardNoRefillsVisible { get; set; }
+
+    [ObservableProperty]
+    public partial string DashboardSeasonName { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string DashboardTotalConsumption { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string DashboardAverageDailyConsumption { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string DashboardLastRefillDate { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string DashboardLastRefillAmount { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string DashboardDaysSinceLastRefill { get; set; } = string.Empty;
+
+    [ObservableProperty]
     public partial bool HopperManagementVisible { get; set; }
 
     [ObservableProperty]
@@ -365,6 +398,7 @@ public partial class MainViewModel(ISeasonManagementService seasonManagementServ
             Seasons.Clear();
             SelectedSeason = null;
             NoSeasonsVisible = false;
+            UpdateDashboard(Array.Empty<Season>(), DateOnly.FromDateTime(DateTime.UtcNow));
             return;
         }
 
@@ -376,7 +410,55 @@ public partial class MainViewModel(ISeasonManagementService seasonManagementServ
         var seasons = await seasonManagementService.GetSeasonsAsync(_currentHopperId.Value);
         Seasons = new ObservableCollection<Season>(seasons);
         NoSeasonsVisible = seasons.Count == 0;
+        UpdateDashboard(seasons, DateOnly.FromDateTime(DateTime.UtcNow));
         SelectedSeason = seasons.FirstOrDefault(season => season.Id == currentSeasonId) ?? seasons.LastOrDefault();
+    }
+
+    private void UpdateDashboard(IReadOnlyList<Season> seasons, DateOnly today)
+    {
+        var activeSeason = seasons.SingleOrDefault(season => season.IsActive);
+        ActiveSeasonDashboardVisible = activeSeason is not null;
+        NoActiveSeasonVisible = activeSeason is null;
+
+        if (activeSeason is null)
+        {
+            DashboardSeasonName = string.Empty;
+            DashboardTotalConsumption = string.Empty;
+            DashboardAverageDailyConsumption = string.Empty;
+            DashboardAverageDailyConsumptionVisible = false;
+            DashboardLastRefillDate = string.Empty;
+            DashboardLastRefillAmount = string.Empty;
+            DashboardDaysSinceLastRefill = string.Empty;
+            DashboardLastRefillVisible = false;
+            DashboardNoRefillsVisible = false;
+            return;
+        }
+
+        var consumption = activeSeason.CalculateConsumption(today);
+        DashboardSeasonName = activeSeason.Name;
+        DashboardTotalConsumption = NumericTextFormatter.Format(consumption.TotalConsumptionKg);
+        DashboardAverageDailyConsumptionVisible = consumption.AverageDailyConsumptionKg is not null;
+        DashboardAverageDailyConsumption = consumption.AverageDailyConsumptionKg is { } average
+            ? NumericTextFormatter.Format(average)
+            : string.Empty;
+
+        var lastRefill = activeSeason.Entries
+            .Where(entry => entry.Type is RefillEntryType.Regular or RefillEntryType.SeasonEnd)
+            .MaxBy(entry => entry.Date);
+        DashboardLastRefillVisible = lastRefill is not null;
+        DashboardNoRefillsVisible = lastRefill is null;
+        if (lastRefill is null)
+        {
+            DashboardLastRefillDate = string.Empty;
+            DashboardLastRefillAmount = string.Empty;
+            DashboardDaysSinceLastRefill = string.Empty;
+            return;
+        }
+
+        DashboardLastRefillDate = DateText(lastRefill.Date);
+        DashboardLastRefillAmount = NumericTextFormatter.Format(lastRefill.TotalKg);
+        DashboardDaysSinceLastRefill = (today.DayNumber - lastRefill.Date.DayNumber)
+            .ToString(CultureInfo.CurrentCulture);
     }
 
     private async Task RunOperationAsync(Func<Task> action)

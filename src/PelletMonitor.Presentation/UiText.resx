@@ -10,6 +10,17 @@
   <data name="CapacityKg" xml:space="preserve"><value>Capacity (kg)</value></data>
   <data name="CreateHopper" xml:space="preserve"><value>Save hopper</value></data>
   <data name="SeasonManagement" xml:space="preserve"><value>Season management</value></data>
+  <data name="Dashboard" xml:space="preserve"><value>Dashboard</value></data>
+  <data name="CurrentSeason" xml:space="preserve"><value>Current season</value></data>
+  <data name="TotalConsumption" xml:space="preserve"><value>Total consumption</value></data>
+  <data name="AverageDailyConsumption" xml:space="preserve"><value>Average daily consumption</value></data>
+  <data name="KgPerDay" xml:space="preserve"><value>kg/day</value></data>
+  <data name="FullDaysSinceRefill" xml:space="preserve"><value>Full days since last refill</value></data>
+  <data name="LastRefill" xml:space="preserve"><value>Last refill</value></data>
+  <data name="RefillDate" xml:space="preserve"><value>Date</value></data>
+  <data name="RefillAmount" xml:space="preserve"><value>Amount</value></data>
+  <data name="NoActiveSeason" xml:space="preserve"><value>No active season.</value></data>
+  <data name="NoRefillsYet" xml:space="preserve"><value>No refills recorded yet.</value></data>
   <data name="NewSeason" xml:space="preserve"><value>New season</value></data>
   <data name="StartDate" xml:space="preserve"><value>Start date</value></data>
   <data name="FullHopper" xml:space="preserve"><value>Hopper is full</value></data>
