@@ -51,8 +51,7 @@ sealed class Program
 
         builder.Services.AddDbContext<PelletMonitorDbContext>(options =>
             options.UseSqlite($"Data Source={databasePath}"));
-        builder.Services.AddScoped<IUnitOfWork>(provider =>
-            provider.GetRequiredService<PelletMonitorDbContext>());
+        builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
         var host = builder.Build();
 
         using var scope = host.Services.CreateScope();

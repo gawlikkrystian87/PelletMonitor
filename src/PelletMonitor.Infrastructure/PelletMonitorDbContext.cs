@@ -1,10 +1,9 @@
 using Microsoft.EntityFrameworkCore;
-using PelletMonitor.Application;
 using PelletMonitor.Domain;
 
 namespace PelletMonitor.Infrastructure;
 
-public sealed class PelletMonitorDbContext : DbContext, IUnitOfWork
+public sealed class PelletMonitorDbContext : DbContext
 {
     public PelletMonitorDbContext(DbContextOptions<PelletMonitorDbContext> options)
         : base(options)
