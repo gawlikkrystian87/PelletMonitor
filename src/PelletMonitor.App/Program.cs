@@ -1,4 +1,5 @@
 ﻿using System;
+using System.IO;
 using Avalonia;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -42,11 +43,23 @@ sealed class Program
     private static IHost CreateHost(string[] args)
     {
         var builder = Host.CreateApplicationBuilder(args);
+        var dataDirectory = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "PelletMonitor");
+        Directory.CreateDirectory(dataDirectory);
+        var databasePath = Path.Combine(dataDirectory, "pellet-monitor.db");
+
         builder.Services.AddDbContext<PelletMonitorDbContext>(options =>
-            options.UseSqlite("Data Source=pellet-monitor.db"));
+            options.UseSqlite($"Data Source={databasePath}"));
         builder.Services.AddScoped<IUnitOfWork>(provider =>
             provider.GetRequiredService<PelletMonitorDbContext>());
-        return builder.Build();
+        var host = builder.Build();
+
+        using var scope = host.Services.CreateScope();
+        var dbContext = scope.ServiceProvider.GetRequiredService<PelletMonitorDbContext>();
+        DatabaseInitializer.InitializeAsync(dbContext).GetAwaiter().GetResult();
+
+        return host;
     }
 
     // Avalonia configuration, don't remove; also used by visual designer.

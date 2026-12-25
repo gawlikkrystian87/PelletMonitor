@@ -24,5 +24,6 @@
 
   <ItemGroup>
     <ProjectReference Include="..\PelletMonitor.Presentation\PelletMonitor.Presentation.csproj" />
+    <ProjectReference Include="..\PelletMonitor.Infrastructure\PelletMonitor.Infrastructure.csproj" />
   </ItemGroup>
 </Project>
