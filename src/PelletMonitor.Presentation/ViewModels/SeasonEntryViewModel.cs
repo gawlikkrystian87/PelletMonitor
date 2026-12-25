@@ -7,6 +7,8 @@ public sealed class SeasonEntryViewModel
 {
     private SeasonEntryViewModel(
         Guid entryId,
+        Guid seasonId,
+        string seasonName,
         string type,
         DateOnly date,
         string amount,
@@ -15,6 +17,8 @@ public sealed class SeasonEntryViewModel
         int bagWeightKg)
     {
         EntryId = entryId;
+        SeasonId = seasonId;
+        SeasonName = seasonName;
         Type = type;
         Date = date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         Amount = amount;
@@ -24,6 +28,10 @@ public sealed class SeasonEntryViewModel
     }
 
     public Guid EntryId { get; }
+
+    public Guid SeasonId { get; }
+
+    public string SeasonName { get; }
 
     public string Type { get; }
 
@@ -37,7 +45,7 @@ public sealed class SeasonEntryViewModel
 
     public int BagWeightKg { get; }
 
-    public static SeasonEntryViewModel From(RefillEntry entry)
+    public static SeasonEntryViewModel From(Season season, RefillEntry entry)
     {
         var type = entry.Type switch
         {
@@ -54,6 +62,8 @@ public sealed class SeasonEntryViewModel
 
         return new SeasonEntryViewModel(
             entry.Id,
+            season.Id,
+            season.Name,
             type,
             entry.Date,
             amount,

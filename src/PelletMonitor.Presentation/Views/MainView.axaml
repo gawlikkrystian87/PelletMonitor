@@ -138,6 +138,91 @@
                     </ListBox.ItemTemplate>
                 </ListBox>
 
+                <Border Padding="12" BorderThickness="1" BorderBrush="Gray">
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="{x:Static local:UiText.RefillHistory}"
+                                   FontSize="20"
+                                   FontWeight="Bold" />
+                        <TextBlock Text="{x:Static local:UiText.Season}" />
+                        <ComboBox ItemsSource="{Binding HistorySeasonOptions}"
+                                  SelectedItem="{Binding SelectedHistorySeason}">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="vm:HistorySeasonFilterViewModel">
+                                    <TextBlock Text="{Binding Name}" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Button Content="{x:Static local:UiText.TableView}"
+                                    Command="{Binding ShowHistoryTableCommand}"
+                                    IsEnabled="{Binding HistoryTimelineVisible}" />
+                            <Button Content="{x:Static local:UiText.TimelineView}"
+                                    Command="{Binding ShowHistoryTimelineCommand}"
+                                    IsEnabled="{Binding !HistoryTimelineVisible}" />
+                        </StackPanel>
+                        <Grid ColumnDefinitions="100,*,*,*,*,*"
+                              ColumnSpacing="8"
+                              IsVisible="{Binding !HistoryTimelineVisible}">
+                            <TextBlock Grid.Column="0" Text="{x:Static local:UiText.RefillDate}"
+                                       FontWeight="Bold" />
+                            <TextBlock Grid.Column="1" Text="{x:Static local:UiText.Season}"
+                                       FontWeight="Bold" />
+                            <TextBlock Grid.Column="2" Text="{x:Static local:UiText.EntryType}"
+                                       FontWeight="Bold" />
+                            <TextBlock Grid.Column="3" Text="{x:Static local:UiText.BagCount}"
+                                       FontWeight="Bold" />
+                            <TextBlock Grid.Column="4" Text="{x:Static local:UiText.BagWeightKg}"
+                                       FontWeight="Bold" />
+                            <TextBlock Grid.Column="5" Text="{x:Static local:UiText.RefillAmount}"
+                                       FontWeight="Bold" />
+                        </Grid>
+                        <ListBox ItemsSource="{Binding HistoryEntries}"
+                                 SelectedItem="{Binding SelectedHistoryEntry}"
+                                 IsVisible="{Binding !HistoryTimelineVisible}"
+                                 MaxHeight="320">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="vm:SeasonEntryViewModel">
+                                    <Grid ColumnDefinitions="100,*,*,*,*,*"
+                                          ColumnSpacing="8">
+                                        <TextBlock Grid.Column="0" Text="{Binding Date}" />
+                                        <TextBlock Grid.Column="1" Text="{Binding SeasonName}" />
+                                        <TextBlock Grid.Column="2" Text="{Binding Type}" />
+                                        <TextBlock Grid.Column="3" Text="{Binding BagCount}" />
+                                        <TextBlock Grid.Column="4" Text="{Binding BagWeightKg}" />
+                                        <TextBlock Grid.Column="5" Text="{Binding Amount}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                        <ListBox ItemsSource="{Binding HistoryEntries}"
+                                 SelectedItem="{Binding SelectedHistoryEntry}"
+                                 IsVisible="{Binding HistoryTimelineVisible}"
+                                 MaxHeight="320">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="vm:SeasonEntryViewModel">
+                                    <Border Padding="8" Margin="2"
+                                            BorderThickness="1" BorderBrush="Gray">
+                                        <StackPanel Spacing="4">
+                                            <TextBlock Text="{Binding Date}" FontWeight="Bold" />
+                                            <TextBlock Text="{Binding SeasonName}" />
+                                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                                <TextBlock Text="{Binding Type}" />
+                                                <TextBlock Text="{Binding Amount}" />
+                                            </StackPanel>
+                                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                                <TextBlock Text="{Binding BagCount}" />
+                                                <TextBlock Text="{x:Static local:UiText.BagCount}" />
+                                                <TextBlock Text="{Binding BagWeightKg}" />
+                                                <TextBlock Text="{x:Static local:UiText.BagWeightKg}" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </StackPanel>
+                </Border>
+
                 <StackPanel IsVisible="{Binding HasSelectedSeason}" Spacing="12">
                     <Border Padding="12" BorderThickness="1" BorderBrush="Gray">
                         <StackPanel Spacing="8">
