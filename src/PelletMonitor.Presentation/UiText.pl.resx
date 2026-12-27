@@ -52,7 +52,10 @@
   <data name="DeleteSeason" xml:space="preserve"><value>Usuń sezon</value></data>
   <data name="ConfirmDelete" xml:space="preserve"><value>Potwierdzam usunięcie tego sezonu i wszystkich wpisów</value></data>
   <data name="Entries" xml:space="preserve"><value>Wpisy</value></data>
-  <data name="RefillHistory" xml:space="preserve"><value>Historia uzupełnień</value></data>
+  <data name="RefillHistory" xml:space="preserve"><value>Uzupełnienia</value></data>
+  <data name="RefillTitle" xml:space="preserve"><value>Uzupełnienia zasobnika</value></data>
+  <data name="AddRefillButton" xml:space="preserve"><value>＋  Dodaj uzupełnienie</value></data>
+  <data name="Cancel" xml:space="preserve"><value>Anuluj</value></data>
   <data name="AllSeasons" xml:space="preserve"><value>Wszystkie sezony</value></data>
   <data name="TableView" xml:space="preserve"><value>Tabela</value></data>
   <data name="TimelineView" xml:space="preserve"><value>Oś czasu</value></data>

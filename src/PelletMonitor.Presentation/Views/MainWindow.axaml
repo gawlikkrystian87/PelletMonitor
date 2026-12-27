@@ -8,6 +8,10 @@
         mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
         x:Class="PelletMonitor.Presentation.Views.MainWindow"
         Icon="/Assets/avalonia-logo.ico"
-        Title="{Binding AppTitle, Source={x:Static local:UiText.Current}}">
+        Title="{Binding AppTitle, Source={x:Static local:UiText.Current}}"
+        Width="1180"
+        Height="760"
+        MinWidth="720"
+        MinHeight="520">
         <views:MainView />
 </Window>

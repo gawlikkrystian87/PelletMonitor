@@ -177,7 +177,7 @@ public partial class MainViewModel(ISeasonManagementService seasonManagementServ
     public partial bool HopperManagementVisible { get; set; }
 
     [ObservableProperty]
-    public partial MainScreen CurrentScreen { get; set; } = MainScreen.Dashboard;
+    public partial MainScreen CurrentScreen { get; set; } = MainScreen.Entries;
 
     [ObservableProperty]
     public partial bool DashboardScreenVisible { get; set; } = true;
@@ -199,6 +199,12 @@ public partial class MainViewModel(ISeasonManagementService seasonManagementServ
 
     [ObservableProperty]
     public partial bool EntryManagementVisible { get; set; }
+
+    [ObservableProperty]
+    public partial bool AddRefillFormVisible { get; set; }
+
+    [ObservableProperty]
+    public partial string NewRegularAmount { get; set; } = "15 kg";
 
     [ObservableProperty]
     public partial bool HasSelectedSeason { get; set; }
@@ -268,6 +274,28 @@ public partial class MainViewModel(ISeasonManagementService seasonManagementServ
     private void NavigateToEntries()
     {
         CurrentScreen = MainScreen.Entries;
+    }
+
+    [RelayCommand]
+    private void ShowAddRefillForm()
+    {
+        if (SelectedSeason is null)
+        {
+            return;
+        }
+
+        NewRegularDate = TodayText();
+        NewRegularBagCount = "1";
+        NewRegularBagWeight = DefaultBagWeight;
+        AddRefillFormVisible = true;
+        ErrorMessage = string.Empty;
+    }
+
+    [RelayCommand]
+    private void HideAddRefillForm()
+    {
+        AddRefillFormVisible = false;
+        ErrorMessage = string.Empty;
     }
 
     [RelayCommand]
@@ -389,6 +417,11 @@ public partial class MainViewModel(ISeasonManagementService seasonManagementServ
         {
             await seasonManagementService.CreateRegularEntryAsync(seasonId, date, bagCount, bagWeightKg);
         });
+
+        if (string.IsNullOrEmpty(ErrorMessage))
+        {
+            AddRefillFormVisible = false;
+        }
     }
 
     [RelayCommand]
@@ -605,6 +638,29 @@ public partial class MainViewModel(ISeasonManagementService seasonManagementServ
         EditRegularDate = value.Date;
         EditRegularBagCount = value.BagCount.ToString(CultureInfo.CurrentCulture);
         EditRegularBagWeight = value.BagWeightKg.ToString(CultureInfo.CurrentCulture);
+    }
+
+    partial void OnNewRegularBagCountChanged(string value)
+    {
+        UpdateNewRegularAmount();
+    }
+
+    partial void OnNewRegularBagWeightChanged(string value)
+    {
+        UpdateNewRegularAmount();
+    }
+
+    private void UpdateNewRegularAmount()
+    {
+        if (TryParsePositiveInteger(NewRegularBagCount, out var bagCount) &&
+            TryParsePositiveInteger(NewRegularBagWeight, out var bagWeightKg))
+        {
+            NewRegularAmount = $"{NumericTextFormatter.Format(bagCount * bagWeightKg)} {UiText.Current.Kg}";
+        }
+        else
+        {
+            NewRegularAmount = $"- {UiText.Current.Kg}";
+        }
     }
 
     private async Task ReloadAsync()

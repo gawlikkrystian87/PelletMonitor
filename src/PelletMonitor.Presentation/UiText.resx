@@ -52,7 +52,10 @@
   <data name="DeleteSeason" xml:space="preserve"><value>Delete season</value></data>
   <data name="ConfirmDelete" xml:space="preserve"><value>I confirm deleting this season and all its entries</value></data>
   <data name="Entries" xml:space="preserve"><value>Entries</value></data>
-  <data name="RefillHistory" xml:space="preserve"><value>Refill history</value></data>
+  <data name="RefillHistory" xml:space="preserve"><value>Refills</value></data>
+  <data name="RefillTitle" xml:space="preserve"><value>Hopper refills</value></data>
+  <data name="AddRefillButton" xml:space="preserve"><value>＋  Add refill</value></data>
+  <data name="Cancel" xml:space="preserve"><value>Cancel</value></data>
   <data name="AllSeasons" xml:space="preserve"><value>All seasons</value></data>
   <data name="TableView" xml:space="preserve"><value>Table</value></data>
   <data name="TimelineView" xml:space="preserve"><value>Timeline</value></data>
