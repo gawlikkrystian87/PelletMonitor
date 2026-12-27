@@ -8,6 +8,15 @@
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              x:Class="PelletMonitor.Presentation.Views.MainView"
              x:DataType="vm:MainViewModel">
+             <UserControl.Styles>
+                 <Style Selector="ListBox.refill-history-list ListBoxItem">
+                     <Setter Property="Padding" Value="0" />
+                     <Setter Property="Margin" Value="0" />
+                     <Setter Property="MinHeight" Value="36" />
+                     <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                 </Style>
+             </UserControl.Styles>
+
     <Grid RowDefinitions="*,Auto"
           Background="{DynamicResource AppBackgroundBrush}">
         <Grid Grid.Row="0" ColumnDefinitions="220,*">
@@ -20,27 +29,76 @@
                 <DockPanel>
                     <TextBlock DockPanel.Dock="Top"
                                Text="{Binding AppTitle, Source={x:Static local:UiText.Current}}"
-                               FontSize="16"
-                               FontWeight="SemiBold"
+                               Classes="app-title"
                                Margin="12,8,12,20" />
-                    <StackPanel DockPanel.Dock="Top" Spacing="6">
-                        <Button Classes="nav-button"
-                                Content="{Binding RefillHistory, Source={x:Static local:UiText.Current}}"
-                                Command="{Binding NavigateToEntriesCommand}"
-                                IsEnabled="{Binding !EntriesScreenVisible}" />
-                        <Button Classes="nav-button"
-                                Content="{Binding Settings, Source={x:Static local:UiText.Current}}"
-                                Command="{Binding NavigateToSettingsCommand}"
-                                IsEnabled="{Binding !SettingsScreenVisible}" />
-                    </StackPanel>
+                    <ScrollViewer VerticalScrollBarVisibility="Hidden">
+                        <StackPanel Spacing="6">
+                            <Button Classes="nav-button"
+                                    Classes.selected-nav-item="{Binding EntriesScreenVisible}"
+                                    Content="{Binding RefillHistory, Source={x:Static local:UiText.Current}}"
+                                    Command="{Binding NavigateToEntriesCommand}"
+                                    IsEnabled="{Binding !EntriesScreenVisible}" />
+                            <Button Classes="nav-button"
+                                    Classes.selected-nav-item="{Binding SettingsScreenVisible}"
+                                    Content="{Binding Settings, Source={x:Static local:UiText.Current}}"
+                                    Command="{Binding NavigateToSettingsCommand}"
+                                    IsEnabled="{Binding !SettingsScreenVisible}" />
+                            <Border Height="1"
+                                    Background="{DynamicResource AppBorderBrush}"
+                                    Margin="0,12,0,12" />
+                            <StackPanel Spacing="6"
+                                        IsVisible="{Binding RefillPageBrowseVisible}">
+                                <TextBlock Text="{Binding SelectSeason, Source={x:Static local:UiText.Current}}"
+                                           Classes="text-secondary"
+                                           Margin="12,12,12,0" />
+                                <Button Classes="primary"
+                                        Content="{Binding CreateSeason, Source={x:Static local:UiText.Current}}"
+                                        Command="{Binding ShowNewSeasonFormCommand}"
+                                        IsEnabled="{Binding CanCreateSeason}"
+                                        HorizontalAlignment="Stretch" />
+                                <ItemsControl ItemsSource="{Binding SeasonNavigationItems}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <StackPanel Spacing="4" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:SeasonNavigationItemViewModel">
+                                            <Button Classes="nav-button"
+                                                    Classes.selected-nav-item="{Binding IsSelected}"
+                                                    Command="{Binding $parent[UserControl].DataContext.SelectSeasonCommand}"
+                                                    CommandParameter="{Binding Season}">
+                                                <Grid ColumnDefinitions="*,Auto"
+                                                      ColumnSpacing="8">
+                                                    <TextBlock Text="{Binding Name}"
+                                                               VerticalAlignment="Center" />
+                                                    <Border Grid.Column="1"
+                                                            Padding="6,2"
+                                                            CornerRadius="10"
+                                                            Background="{DynamicResource AppSidebarBrush}"
+                                                            IsVisible="{Binding IsActive}">
+                                                        <TextBlock Text="{Binding Active, Source={x:Static local:UiText.Current}}"
+                                                                   Foreground="{DynamicResource AppAccentBrush}"
+                                                                   FontSize="{DynamicResource AppFontLabel}"
+                                                                   FontWeight="SemiBold"
+                                                                   VerticalAlignment="Center" />
+                                                    </Border>
+                                                </Grid>
+                                            </Button>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </StackPanel>
+                    </ScrollViewer>
                 </DockPanel>
             </Border>
             <ScrollViewer Grid.Column="1"
                           HorizontalScrollBarVisibility="Disabled"
                           VerticalScrollBarVisibility="Auto">
         <StackPanel MaxWidth="980"
-                    Margin="24"
-                    Spacing="16"
+                    Margin="{DynamicResource AppPageMargin}"
+                    Spacing="{DynamicResource AppSpacingContent}"
                     HorizontalAlignment="Stretch">
             <TextBlock Text="{Binding ErrorMessage}"
                        Foreground="Red"
@@ -50,10 +108,9 @@
                     BorderThickness="1"
                     BorderBrush="{DynamicResource AppBorderBrush}"
                     IsVisible="{Binding HopperSetupNeeded}">
-                <StackPanel Spacing="12" MaxWidth="420" HorizontalAlignment="Left">
+                <StackPanel Spacing="{DynamicResource AppSpacingForm}" MaxWidth="420" HorizontalAlignment="Left">
                     <TextBlock Text="{Binding SetupHeading, Source={x:Static local:UiText.Current}}"
-                               FontSize="24"
-                               FontWeight="Bold" />
+                               Classes="page-title" />
                     <TextBlock Text="{Binding HopperName, Source={x:Static local:UiText.Current}}" />
                     <TextBox Text="{Binding HopperNameInput}" />
                     <TextBlock Text="{Binding CapacityKg, Source={x:Static local:UiText.Current}}" />
@@ -65,15 +122,14 @@
                 </StackPanel>
             </Border>
 
-            <StackPanel IsVisible="{Binding HopperManagementVisible}" Spacing="16">
+            <StackPanel IsVisible="{Binding HopperManagementVisible}" Spacing="{DynamicResource AppSpacingContent}">
                 <Border Classes="surface-card"
                         BorderThickness="1"
                         BorderBrush="{DynamicResource AppBorderBrush}"
                         IsVisible="{Binding SettingsScreenVisible}">
-                    <StackPanel Spacing="10" MaxWidth="520" HorizontalAlignment="Left">
+                    <StackPanel Spacing="{DynamicResource AppSpacingControl}" MaxWidth="520" HorizontalAlignment="Left">
                         <TextBlock Text="{Binding Settings, Source={x:Static local:UiText.Current}}"
-                                   FontSize="18"
-                                   FontWeight="Bold" />
+                                   Classes="section-title" />
                         <TextBlock Text="{Binding DefaultBagWeight, Source={x:Static local:UiText.Current}}" />
                         <TextBlock Text="{Binding BagWeightKg, Source={x:Static local:UiText.Current}}" />
                         <TextBox Text="{Binding DefaultBagWeight}" />
@@ -107,99 +163,296 @@
                 <Border Classes="surface-card"
                         BorderThickness="1"
                         BorderBrush="{DynamicResource AppBorderBrush}"
+                        IsVisible="{Binding SettingsScreenVisible}">
+                    <StackPanel Spacing="{DynamicResource AppSpacingControl}" MaxWidth="520" HorizontalAlignment="Left">
+                        <TextBlock Text="{Binding DataBackup, Source={x:Static local:UiText.Current}}"
+                                   Classes="section-title" />
+                        <TextBlock Text="{Binding ImportReplacesAllData, Source={x:Static local:UiText.Current}}"
+                                   TextWrapping="Wrap" />
+                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource AppSpacingControl}">
+                            <Button Classes="secondary"
+                                    Content="{Binding ExportBackup, Source={x:Static local:UiText.Current}}"
+                                    Click="ExportBackupClick" />
+                            <Button Classes="primary"
+                                    Content="{Binding ImportBackup, Source={x:Static local:UiText.Current}}"
+                                    Click="ImportBackupClick" />
+                        </StackPanel>
+                        <TextBlock Text="{Binding OperationMessage}"
+                                   Foreground="{DynamicResource AppAccentBrush}"
+                                   TextWrapping="Wrap" />
+                    </StackPanel>
+                </Border>
+
+                <Border Classes="surface-card"
+                        BorderThickness="1"
+                        BorderBrush="{DynamicResource AppBorderBrush}"
                         IsVisible="{Binding EntriesScreenVisible}">
-                    <StackPanel Spacing="16">
-                        <Grid ColumnDefinitions="*,Auto"
-                              IsVisible="{Binding !AddRefillFormVisible}">
+                    <StackPanel Spacing="{DynamicResource AppSpacingContent}">
+                        <Grid ColumnDefinitions="*"
+                              IsVisible="{Binding RefillPageBrowseVisible}">
                             <TextBlock Grid.Column="0"
                                        Text="{Binding RefillTitle, Source={x:Static local:UiText.Current}}"
-                                       FontSize="24"
-                                       FontWeight="Bold"
+                                       Classes="page-title"
                                        VerticalAlignment="Center" />
-                            <Button Grid.Column="1"
-                                    Classes="primary"
-                                    Content="{Binding AddRefillButton, Source={x:Static local:UiText.Current}}"
-                                    Command="{Binding ShowAddRefillFormCommand}"
-                                    IsEnabled="{Binding EntryManagementVisible}" />
                         </Grid>
 
-                        <Grid ColumnDefinitions="*,*,*,*"
-                              ColumnSpacing="12"
-                              IsVisible="{Binding !AddRefillFormVisible}">
+                        <StackPanel Spacing="6"
+                                    IsVisible="{Binding IsAndroid}">
+                            <TextBlock Text="{Binding SelectSeason, Source={x:Static local:UiText.Current}}"
+                                       Classes="text-secondary" />
+                            <Button Classes="primary"
+                                    Content="{Binding CreateSeason, Source={x:Static local:UiText.Current}}"
+                                    Command="{Binding ShowNewSeasonFormCommand}"
+                                    IsEnabled="{Binding CanCreateSeason}"
+                                    HorizontalAlignment="Stretch" />
+                            <ItemsControl ItemsSource="{Binding SeasonNavigationItems}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Spacing="4" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:SeasonNavigationItemViewModel">
+                                        <Button Classes="nav-button"
+                                                Classes.selected-nav-item="{Binding IsSelected}"
+                                                Command="{Binding $parent[UserControl].DataContext.SelectSeasonCommand}"
+                                                CommandParameter="{Binding Season}">
+                                            <Grid ColumnDefinitions="*,Auto"
+                                                  ColumnSpacing="8">
+                                                <TextBlock Text="{Binding Name}"
+                                                           VerticalAlignment="Center" />
+                                                <Border Grid.Column="1"
+                                                        Padding="6,2"
+                                                        CornerRadius="10"
+                                                        Background="{DynamicResource AppSidebarBrush}"
+                                                        IsVisible="{Binding IsActive}">
+                                                    <TextBlock Text="{Binding Active, Source={x:Static local:UiText.Current}}"
+                                                               Foreground="{DynamicResource AppAccentBrush}"
+                                                               FontSize="{DynamicResource AppFontLabel}"
+                                                               FontWeight="SemiBold"
+                                                               VerticalAlignment="Center" />
+                                                </Border>
+                                            </Grid>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+
+                        <Grid ColumnDefinitions="*,*,*"
+                              ColumnSpacing="{DynamicResource AppSpacingForm}"
+                              IsVisible="{Binding RefillPageBrowseVisible}">
                             <Border Grid.Column="0" Classes="form-card" BorderThickness="1" BorderBrush="{DynamicResource AppBorderBrush}">
                                 <StackPanel Spacing="4">
-                                    <TextBlock Text="{Binding CurrentSeason, Source={x:Static local:UiText.Current}}" Opacity="0.7" />
-                                    <TextBlock Text="{Binding DashboardSeasonName}" FontSize="18" FontWeight="SemiBold" />
+                                    <TextBlock Text="{Binding Season, Source={x:Static local:UiText.Current}}"
+                                               Classes="text-secondary"
+                                               TextWrapping="Wrap" />
+                                    <TextBlock Text="{Binding DashboardSeasonName}"
+                                               Classes="card-value"
+                                               TextWrapping="Wrap" />
                                 </StackPanel>
                             </Border>
                             <Border Grid.Column="1" Classes="form-card" BorderThickness="1" BorderBrush="{DynamicResource AppBorderBrush}">
                                 <StackPanel Spacing="4">
-                                    <TextBlock Text="{Binding LastRefill, Source={x:Static local:UiText.Current}}" Opacity="0.7" />
-                                    <TextBlock Text="{Binding DashboardLastRefillDate}" FontSize="18" FontWeight="SemiBold" />
+                                    <TextBlock Text="{Binding LastRefill, Source={x:Static local:UiText.Current}}"
+                                               Classes="text-secondary"
+                                               TextWrapping="Wrap" />
+                                    <TextBlock Text="{Binding DashboardLastRefillDate}"
+                                               Classes="card-value"
+                                               TextWrapping="Wrap"
+                                               TextTrimming="CharacterEllipsis" />
                                 </StackPanel>
                             </Border>
-                            <Border Grid.Column="2" Classes="form-card" BorderThickness="1" BorderBrush="{DynamicResource AppBorderBrush}">
+                            <Border Grid.Column="2"
+                                    Classes="form-card"
+                                    BorderThickness="1"
+                                    BorderBrush="{DynamicResource AppBorderBrush}"
+                                    ClipToBounds="True"
+                                    IsVisible="{Binding DashboardHopperStateVisible}">
                                 <StackPanel Spacing="4">
-                                    <TextBlock Text="{Binding RefillAmount, Source={x:Static local:UiText.Current}}" Opacity="0.7" />
-                                    <StackPanel Orientation="Horizontal" Spacing="4">
-                                        <TextBlock Text="{Binding DashboardLastRefillAmount}" FontSize="18" FontWeight="SemiBold" />
-                                        <TextBlock Text="{Binding Kg, Source={x:Static local:UiText.Current}}" VerticalAlignment="Bottom" />
-                                    </StackPanel>
-                                </StackPanel>
-                            </Border>
-                            <Border Grid.Column="3" Classes="form-card" BorderThickness="1" BorderBrush="{DynamicResource AppBorderBrush}">
-                                <StackPanel Spacing="4">
-                                    <TextBlock Text="{Binding FullDaysSinceRefill, Source={x:Static local:UiText.Current}}" Opacity="0.7" TextWrapping="Wrap" />
-                                    <TextBlock Text="{Binding DashboardDaysSinceLastRefill}" FontSize="18" FontWeight="SemiBold" />
+                                    <TextBlock Text="{Binding HopperState, Source={x:Static local:UiText.Current}}"
+                                               Classes="text-secondary"
+                                               TextWrapping="Wrap" />
+                                    <WrapPanel>
+                                        <TextBlock Text="{Binding DashboardHopperStateValue}"
+                                                   Classes="card-value"
+                                                   Margin="0,0,4,4" />
+                                        <TextBlock Text="{Binding Kg, Source={x:Static local:UiText.Current}}"
+                                                   VerticalAlignment="Bottom"
+                                                   IsVisible="{Binding DashboardHopperStateKgVisible}" />
+                                    </WrapPanel>
+                                    <ProgressBar Minimum="0"
+                                                 Maximum="100"
+                                                 Height="8"
+                                                 MinWidth="0"
+                                                 HorizontalAlignment="Stretch"
+                                                 Value="{Binding DashboardHopperStateProgress}"
+                                                 Foreground="{DynamicResource AppAccentBrush}"
+                                                 IsVisible="{Binding DashboardHopperStateProgressVisible}" />
                                 </StackPanel>
                             </Border>
                         </Grid>
 
+                        <Grid ColumnDefinitions="*,*,*"
+                              ColumnSpacing="{DynamicResource AppSpacingForm}"
+                              IsVisible="{Binding RefillSeasonOverviewVisible}">
+                            <Border Grid.Column="0" Classes="form-card" BorderThickness="1" BorderBrush="{DynamicResource AppBorderBrush}">
+                                <StackPanel Spacing="4">
+                                    <TextBlock Text="{Binding TotalConsumption, Source={x:Static local:UiText.Current}}"
+                                               Classes="text-secondary"
+                                               TextWrapping="Wrap" />
+                                    <WrapPanel>
+                                        <TextBlock Text="{Binding SelectedSeasonTotalConsumption}"
+                                                   Classes="card-value-large"
+                                                   Margin="0,0,4,4" />
+                                        <TextBlock Text="{Binding Kg, Source={x:Static local:UiText.Current}}"
+                                                   VerticalAlignment="Bottom" />
+                                    </WrapPanel>
+                                </StackPanel>
+                            </Border>
+                            <Border Grid.Column="1" Classes="form-card" BorderThickness="1" BorderBrush="{DynamicResource AppBorderBrush}">
+                                <StackPanel Spacing="4">
+                                    <TextBlock Text="{Binding SeasonRefillCount, Source={x:Static local:UiText.Current}}"
+                                               Classes="text-secondary"
+                                               TextWrapping="Wrap" />
+                                    <TextBlock Text="{Binding SelectedSeasonRefillCount}" Classes="card-value-large" />
+                                </StackPanel>
+                            </Border>
+                            <Border Grid.Column="2" Classes="form-card" BorderThickness="1" BorderBrush="{DynamicResource AppBorderBrush}">
+                                <StackPanel Spacing="4">
+                                    <TextBlock Text="{Binding AverageDailyConsumption, Source={x:Static local:UiText.Current}}"
+                                               Classes="text-secondary"
+                                               TextWrapping="Wrap" />
+                                    <WrapPanel>
+                                        <TextBlock Text="{Binding SelectedSeasonAverageDailyConsumption}"
+                                                   Classes="card-value-large"
+                                                   Margin="0,0,4,4" />
+                                        <TextBlock Text="{Binding KgPerDay, Source={x:Static local:UiText.Current}}"
+                                                   VerticalAlignment="Bottom"
+                                                   IsVisible="{Binding SelectedSeasonAverageDailyConsumptionVisible}" />
+                                    </WrapPanel>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+
+                        <Border Classes="surface-card"
+                                BorderThickness="1"
+                                BorderBrush="{DynamicResource AppBorderBrush}"
+                                IsVisible="{Binding RefillSeasonOverviewVisible}">
+                            <StackPanel Spacing="{DynamicResource AppSpacingControl}">
+                                <TextBlock Text="{Binding Actions, Source={x:Static local:UiText.Current}}"
+                                           Classes="section-title" />
+                                <WrapPanel>
+                                    <Button Classes="primary"
+                                            Content="{Binding AddRefillButton, Source={x:Static local:UiText.Current}}"
+                                            Command="{Binding ShowAddRefillFormCommand}"
+                                            IsEnabled="{Binding SelectedSeasonActive}"
+                                            Margin="0,0,10,8" />
+                                    <Button Classes="secondary"
+                                            Content="{Binding CloseSeason, Source={x:Static local:UiText.Current}}"
+                                            Command="{Binding CloseSeasonCommand}"
+                                            IsEnabled="{Binding CanCloseSelectedSeason}"
+                                            Margin="0,0,10,8" />
+                                    <Button Classes="destructive"
+                                            Content="{Binding DeleteSeason, Source={x:Static local:UiText.Current}}"
+                                            Command="{Binding DeleteSeasonCommand}"
+                                            IsEnabled="{Binding ConfirmDelete}"
+                                            Margin="0,0,10,8" />
+                                </WrapPanel>
+                                <CheckBox Content="{Binding ConfirmDelete, Source={x:Static local:UiText.Current}}"
+                                          IsChecked="{Binding ConfirmDelete}" />
+                            </StackPanel>
+                        </Border>
+
                         <StackPanel Spacing="8"
-                                    IsVisible="{Binding !AddRefillFormVisible}">
+                                    IsVisible="{Binding RefillPageBrowseVisible}">
                             <TextBlock Text="{Binding NoSeasons, Source={x:Static local:UiText.Current}}"
                                        IsVisible="{Binding NoSeasonsVisible}" />
                             <Grid RowDefinitions="Auto,*">
                                 <Grid Grid.Row="0"
                                       ColumnDefinitions="*,*,*"
-                                      ColumnSpacing="16"
+                                      ColumnSpacing="{DynamicResource AppSpacingContent}"
                                       Margin="0,0,0,8">
                                     <TextBlock Grid.Column="0"
                                                Text="{Binding RefillDate, Source={x:Static local:UiText.Current}}"
-                                               FontWeight="SemiBold"
+                                               Classes="table-label"
                                                VerticalAlignment="Center" />
                                     <TextBlock Grid.Column="1"
                                                Text="{Binding BagCount, Source={x:Static local:UiText.Current}}"
-                                               FontWeight="SemiBold"
+                                               Classes="table-label"
                                                VerticalAlignment="Center" />
                                     <TextBlock Grid.Column="2"
-                                               Text="{Binding BagWeightKg, Source={x:Static local:UiText.Current}}"
-                                               FontWeight="SemiBold"
+                                               Text="{Binding TotalWeightKg, Source={x:Static local:UiText.Current}}"
+                                               Classes="table-label"
                                                VerticalAlignment="Center" />
                                 </Grid>
-                                <ItemsControl Grid.Row="1"
-                                              ItemsSource="{Binding HistoryEntries}"
-                                              MaxHeight="360">
-                                    <ItemsControl.ItemTemplate>
+                                <ListBox Grid.Row="1"
+                                         Classes="refill-history-list"
+                                         ItemsSource="{Binding HistoryEntries}"
+                                         SelectedItem="{Binding SelectedHistoryEntry}"
+                                         MaxHeight="360"
+                                         Padding="0"
+                                         Margin="0"
+                                         BorderThickness="0"
+                                         Background="Transparent"
+                                         IsVisible="{Binding !EditRefillFormVisible}">
+                                    <ListBox.ItemTemplate>
                                         <DataTemplate x:DataType="vm:SeasonEntryViewModel">
                                             <Grid ColumnDefinitions="*,*,*"
-                                                  ColumnSpacing="16"
-                                                  MinHeight="36">
-                                                <TextBlock Grid.Column="0"
-                                                           Text="{Binding Date}"
-                                                           VerticalAlignment="Center" />
+                                                  ColumnSpacing="{DynamicResource AppSpacingContent}"
+                                                  MinHeight="44">
+                                                <StackPanel Grid.Column="0"
+                                                            VerticalAlignment="Center"
+                                                            Spacing="1">
+                                                    <TextBlock Text="{Binding Date}" />
+                                                    <TextBlock Text="{Binding Type}"
+                                                               Classes="entry-type" />
+                                                </StackPanel>
                                                 <TextBlock Grid.Column="1"
                                                            Text="{Binding BagCount}"
                                                            VerticalAlignment="Center" />
                                                 <TextBlock Grid.Column="2"
-                                                           Text="{Binding BagWeightKg}"
+                                                           Text="{Binding TotalKg}"
                                                            VerticalAlignment="Center" />
                                             </Grid>
                                         </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
                             </Grid>
                         </StackPanel>
+
+                        <Border Classes="form-card"
+                                BorderThickness="1"
+                                BorderBrush="{DynamicResource AppBorderBrush}"
+                                IsVisible="{Binding NewSeasonFormVisible}"
+                                MaxWidth="720"
+                                HorizontalAlignment="Stretch">
+                            <StackPanel Spacing="{DynamicResource AppSpacingForm}">
+                                <TextBlock Text="{Binding NewSeason, Source={x:Static local:UiText.Current}}"
+                                           Classes="page-title" />
+                                <TextBlock Text="{Binding StartDate, Source={x:Static local:UiText.Current}}" />
+                                <TextBox Text="{Binding NewSeasonStartDate}" MaxLength="10" />
+                                <CheckBox Content="{Binding FullHopper, Source={x:Static local:UiText.Current}}"
+                                          IsChecked="{Binding NewSeasonIsFull}" />
+                                <TextBlock Text="{Binding InitialQuantity, Source={x:Static local:UiText.Current}}"
+                                           IsVisible="{Binding !NewSeasonIsFull}" />
+                                <TextBox Text="{Binding NewSeasonInitialQuantity}"
+                                         IsVisible="{Binding !NewSeasonIsFull}" />
+                                <WrapPanel HorizontalAlignment="Right">
+                                    <Button Classes="secondary"
+                                            Content="{Binding Cancel, Source={x:Static local:UiText.Current}}"
+                                            Command="{Binding HideNewSeasonFormCommand}"
+                                            MinWidth="120"
+                                            Margin="0,0,10,8" />
+                                    <Button Classes="primary"
+                                            Content="{Binding CreateSeason, Source={x:Static local:UiText.Current}}"
+                                            Command="{Binding CreateSeasonCommand}"
+                                            IsEnabled="{Binding CanCreateSeason}"
+                                            MinWidth="180"
+                                            Margin="0,0,10,8" />
+                                </WrapPanel>
+                            </StackPanel>
+                        </Border>
 
                         <Border Classes="form-card"
                                 BorderThickness="1"
@@ -208,10 +461,9 @@
                                 MaxWidth="720"
                                 HorizontalAlignment="Stretch">
                             <Grid ColumnDefinitions="*,240" ColumnSpacing="32">
-                                <StackPanel Grid.Column="0" Spacing="14">
+                                <StackPanel Grid.Column="0" Spacing="{DynamicResource AppSpacingForm}">
                                     <TextBlock Text="{Binding AddRegular, Source={x:Static local:UiText.Current}}"
-                                               FontSize="22"
-                                               FontWeight="Bold" />
+                                              Classes="page-title" />
                                     <TextBlock Text="{Binding RefillDate, Source={x:Static local:UiText.Current}}" />
                                     <TextBox Text="{Binding NewRegularDate}" MaxLength="10" />
                                     <TextBlock Text="{Binding BagCount, Source={x:Static local:UiText.Current}}" />
@@ -226,48 +478,121 @@
                                         VerticalAlignment="Top">
                                     <StackPanel Spacing="8">
                                         <TextBlock Text="{Binding RefillAmount, Source={x:Static local:UiText.Current}}"
-                                                   Opacity="0.7" />
+                                                   Classes="text-secondary" />
                                         <TextBlock Text="{Binding NewRegularAmount}"
-                                                   FontSize="28"
-                                                   FontWeight="Bold" />
+                                                   Classes="display-value" />
                                     </StackPanel>
                                 </Border>
                             </Grid>
                         </Border>
 
-                        <StackPanel Orientation="Horizontal"
-                                    HorizontalAlignment="Right"
-                                    Spacing="10"
-                                    IsVisible="{Binding AddRefillFormVisible}">
-                            <Button Content="{Binding Cancel, Source={x:Static local:UiText.Current}}"
+                        <WrapPanel HorizontalAlignment="Right"
+                                   IsVisible="{Binding AddRefillFormVisible}">
+                            <Button Classes="secondary"
+                                    Content="{Binding Cancel, Source={x:Static local:UiText.Current}}"
                                     Command="{Binding HideAddRefillFormCommand}"
-                                    MinWidth="120" />
+                                    MinWidth="120"
+                                    Margin="0,0,10,8" />
                             <Button Classes="primary"
                                     Content="{Binding AddRegular, Source={x:Static local:UiText.Current}}"
                                     Command="{Binding CreateRegularEntryCommand}"
-                                    MinWidth="180" />
-                        </StackPanel>
+                                    MinWidth="180"
+                                    Margin="0,0,10,8" />
+                        </WrapPanel>
 
-                        <StackPanel IsVisible="{Binding SelectedEntryIsRegular}" Spacing="8">
-                            <TextBlock Text="{Binding EditRegular, Source={x:Static local:UiText.Current}}"
-                                       FontSize="18"
-                                       FontWeight="Bold" />
-                            <Grid ColumnDefinitions="*,*,*,Auto" ColumnSpacing="8">
-                                <TextBox Grid.Column="0" Text="{Binding EditRegularDate}" MaxLength="10" />
-                                <TextBox Grid.Column="1" Text="{Binding EditRegularBagCount}" />
-                                <TextBox Grid.Column="2" Text="{Binding EditRegularBagWeight}" />
-                                <Button Grid.Column="3"
-                                        Classes="primary"
-                                        Content="{Binding SaveRegular, Source={x:Static local:UiText.Current}}"
-                                        Command="{Binding SaveRegularEntryCommand}" />
-                            </Grid>
-                            <CheckBox Content="{Binding ConfirmDeleteRegular, Source={x:Static local:UiText.Current}}"
-                                      IsChecked="{Binding ConfirmDeleteRegular}" />
-                            <Button Content="{Binding DeleteRegular, Source={x:Static local:UiText.Current}}"
-                                    Command="{Binding DeleteRegularEntryCommand}"
-                                    IsEnabled="{Binding ConfirmDeleteRegular}"
-                                    HorizontalAlignment="Left" />
-                        </StackPanel>
+                        <Border Classes="form-card"
+                                BorderThickness="1"
+                                BorderBrush="{DynamicResource AppBorderBrush}"
+                                IsVisible="{Binding EditRefillFormVisible}"
+                                MaxWidth="720"
+                                HorizontalAlignment="Stretch">
+                            <StackPanel Spacing="{DynamicResource AppSpacingForm}">
+                                <TextBlock Text="{Binding EditRegular, Source={x:Static local:UiText.Current}}"
+                                           Classes="page-title"
+                                           IsVisible="{Binding SelectedEntryIsRegular}" />
+                                <TextBlock Text="{Binding EditStart, Source={x:Static local:UiText.Current}}"
+                                           Classes="page-title"
+                                           IsVisible="{Binding SelectedEntryIsSeasonStart}" />
+                                <TextBlock Text="{Binding EditEnd, Source={x:Static local:UiText.Current}}"
+                                           Classes="page-title"
+                                           IsVisible="{Binding SelectedEntryIsSeasonEnd}" />
+                                <TextBlock Text="{Binding RefillDate, Source={x:Static local:UiText.Current}}"
+                                           IsVisible="{Binding SelectedEntryIsRegular}" />
+                                <TextBox Text="{Binding EditRegularDate}"
+                                         MaxLength="10"
+                                         IsVisible="{Binding SelectedEntryIsRegular}" />
+                                <StackPanel Spacing="8"
+                                            IsVisible="{Binding SelectedEntryIsSeasonStart}">
+                                    <TextBlock Text="{Binding StartDate, Source={x:Static local:UiText.Current}}" />
+                                    <TextBox Text="{Binding EditSeasonStartDate}" MaxLength="10" />
+                                    <CheckBox Content="{Binding FullHopper, Source={x:Static local:UiText.Current}}"
+                                              IsChecked="{Binding EditSeasonIsFull}" />
+                                    <TextBlock Text="{Binding InitialQuantity, Source={x:Static local:UiText.Current}}"
+                                               IsVisible="{Binding !EditSeasonIsFull}" />
+                                    <TextBox Text="{Binding EditSeasonInitialQuantity}"
+                                             IsVisible="{Binding !EditSeasonIsFull}" />
+                                </StackPanel>
+                                <StackPanel Spacing="8"
+                                            IsVisible="{Binding SelectedEntryIsSeasonEnd}">
+                                    <TextBlock Text="{Binding EndDate, Source={x:Static local:UiText.Current}}" />
+                                    <TextBox Text="{Binding EditSeasonEndDate}" MaxLength="10" />
+                                    <TextBlock Text="{Binding BagCount, Source={x:Static local:UiText.Current}}" />
+                                    <TextBox Text="{Binding EditSeasonEndBagCount}" />
+                                    <TextBlock Text="{Binding BagWeightKg, Source={x:Static local:UiText.Current}}" />
+                                    <TextBox Text="{Binding EditSeasonEndBagWeight}" />
+                                    <TextBlock Text="{Binding SeasonEndConversionBlocked, Source={x:Static local:UiText.Current}}"
+                                               IsVisible="{Binding !CanConvertSeasonEndToRegular}" />
+                                </StackPanel>
+                                <StackPanel Spacing="8"
+                                            IsVisible="{Binding SelectedEntryIsRegular}">
+                                    <TextBlock Text="{Binding BagCount, Source={x:Static local:UiText.Current}}" />
+                                    <TextBox Text="{Binding EditRegularBagCount}" />
+                                    <TextBlock Text="{Binding BagWeightKg, Source={x:Static local:UiText.Current}}" />
+                                    <TextBox Text="{Binding EditRegularBagWeight}" />
+                                    <CheckBox Content="{Binding ConfirmDeleteRegular, Source={x:Static local:UiText.Current}}"
+                                              IsChecked="{Binding ConfirmDeleteRegular}" />
+                                </StackPanel>
+                                <WrapPanel HorizontalAlignment="Right">
+                                    <Button Classes="secondary"
+                                            Content="{Binding Cancel, Source={x:Static local:UiText.Current}}"
+                                            Command="{Binding CloseEditRefillFormCommand}"
+                                            MinWidth="120"
+                                            Margin="0,0,10,8" />
+                                    <Button Classes="destructive"
+                                            Content="{Binding DeleteRegular, Source={x:Static local:UiText.Current}}"
+                                            Command="{Binding DeleteRegularEntryCommand}"
+                                            IsEnabled="{Binding ConfirmDeleteRegular}"
+                                            IsVisible="{Binding SelectedEntryIsRegular}"
+                                            MinWidth="160"
+                                            Margin="0,0,10,8" />
+                                    <Button Classes="primary"
+                                            Content="{Binding SaveRegular, Source={x:Static local:UiText.Current}}"
+                                            Command="{Binding SaveRegularEntryCommand}"
+                                            IsVisible="{Binding SelectedEntryIsRegular}"
+                                            MinWidth="180"
+                                            Margin="0,0,10,8" />
+                                    <Button Classes="primary"
+                                            Content="{Binding SaveStart, Source={x:Static local:UiText.Current}}"
+                                            Command="{Binding SaveSeasonStartCommand}"
+                                            IsVisible="{Binding SelectedEntryIsSeasonStart}"
+                                            MinWidth="180"
+                                            Margin="0,0,10,8" />
+                                    <Button Classes="primary"
+                                            Content="{Binding SaveEndDate, Source={x:Static local:UiText.Current}}"
+                                            Command="{Binding SaveSeasonEndDateCommand}"
+                                            IsVisible="{Binding SelectedEntryIsSeasonEnd}"
+                                            MinWidth="180"
+                                            Margin="0,0,10,8" />
+                                    <Button Classes="secondary"
+                                            Content="{Binding ChangeSeasonEndToRegular, Source={x:Static local:UiText.Current}}"
+                                            Command="{Binding ChangeSeasonEndToRegularCommand}"
+                                            IsVisible="{Binding SelectedEntryIsSeasonEnd}"
+                                            IsEnabled="{Binding CanConvertSeasonEndToRegular}"
+                                            MinWidth="180"
+                                            Margin="0,0,10,8" />
+                                </WrapPanel>
+                            </StackPanel>
+                        </Border>
                     </StackPanel>
                 </Border>
 
@@ -280,10 +605,14 @@
               Margin="4"
               IsVisible="{Binding ShowAndroidNavigation}">
             <Button Grid.Column="0"
+                    Classes="nav-button"
+                    Classes.selected-nav-item="{Binding EntriesScreenVisible}"
                     Content="{Binding NavigationEntries, Source={x:Static local:UiText.Current}}"
                     Command="{Binding NavigateToEntriesCommand}"
                     IsEnabled="{Binding !EntriesScreenVisible}" />
             <Button Grid.Column="1"
+                    Classes="nav-button"
+                    Classes.selected-nav-item="{Binding SettingsScreenVisible}"
                     Content="{Binding NavigationSettings, Source={x:Static local:UiText.Current}}"
                     Command="{Binding NavigateToSettingsCommand}"
                     IsEnabled="{Binding !SettingsScreenVisible}" />

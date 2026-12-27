@@ -30,10 +30,39 @@ public sealed class SeasonManagementServiceTests
             await Assert.ThrowsAsync<BusinessRuleException>(() =>
                 service.CreateSeasonAsync(hopper.Id, startDate.AddDays(1), 0, true));
 
-            var endDate = startDate.AddDays(5);
-            await service.CloseSeasonAsync(season.Id, endDate, 1, 15);
+            var refill = await service.CreateRegularEntryAsync(season.Id, startDate.AddDays(5), 1, 15);
+            await service.CloseSeasonAsync(season.Id);
+            var closedSeason = Assert.Single(await service.GetSeasonsAsync(hopper.Id));
+            var seasonEnd = Assert.Single(closedSeason.Entries, entry => entry.Type == RefillEntryType.SeasonEnd);
+            Assert.Equal(refill.Id, seasonEnd.Id);
+            Assert.Equal(refill.Date, closedSeason.EndDate);
+
+            var endDate = refill.Date;
             var nextSeason = await service.CreateSeasonAsync(hopper.Id, endDate.AddDays(1), 0, false);
             Assert.False(Assert.Single(nextSeason.Entries).IsHopperFull);
+        }
+        finally
+        {
+            DeleteDatabase(databasePath);
+        }
+    }
+
+    [Fact]
+    public async Task ClosingSeasonWithoutRegularRefillsIsRejected()
+    {
+        var databasePath = CreateDatabasePath();
+        try
+        {
+            await using var dbContext = await CreateContextAsync(databasePath);
+            var service = new SeasonManagementService(new UnitOfWork(dbContext));
+            var hopper = await service.CreateHopperAsync("Main", 500);
+            var season = await service.CreateSeasonAsync(hopper.Id, Today().AddDays(-5), 0, true);
+
+            await Assert.ThrowsAsync<BusinessRuleException>(() => service.CloseSeasonAsync(season.Id));
+
+            var unchangedSeason = Assert.Single(await service.GetSeasonsAsync(hopper.Id));
+            Assert.True(unchangedSeason.IsActive);
+            Assert.Single(unchangedSeason.Entries);
         }
         finally
         {
@@ -59,21 +88,76 @@ public sealed class SeasonManagementServiceTests
             var regular = RefillEntry.Regular(Guid.NewGuid(), season.Id, regularDate, 2, 15);
             await unitOfWork.RefillEntries.AddAsync(regular);
             await unitOfWork.SaveChangesAsync();
-            await service.CloseSeasonAsync(season.Id, endDate, 1, 15);
+            await service.CloseSeasonAsync(season.Id);
 
             await service.ChangeSeasonStartAsync(season.Id, startDate.AddDays(-1), 75, false);
-            await service.ChangeSeasonEndDateAsync(season.Id, endDate.AddDays(1));
+            await service.ChangeSeasonEndAsync(season.Id, endDate.AddDays(1), 3, 20);
 
             var updated = await unitOfWork.Seasons.GetByIdAsync(season.Id);
             Assert.NotNull(updated);
             Assert.Equal(startDate.AddDays(-1), updated.StartDate);
             Assert.Equal(75, updated.Entries.Single(entry => entry.Type == RefillEntryType.SeasonStart).InitialQuantityKg);
             Assert.Equal(endDate.AddDays(1), updated.EndDate);
+            var updatedEnd = Assert.Single(updated.Entries, entry => entry.Type == RefillEntryType.SeasonEnd);
+            Assert.Equal(3, updatedEnd.BagCount);
+            Assert.Equal(20, updatedEnd.BagWeightKg);
+            Assert.Equal(60, updatedEnd.TotalKg);
 
             await Assert.ThrowsAsync<BusinessRuleException>(() =>
-                service.ChangeSeasonStartAsync(season.Id, regularDate, 0, false));
+                service.ChangeSeasonStartAsync(season.Id, endDate.AddDays(1), 0, false));
             await Assert.ThrowsAsync<BusinessRuleException>(() =>
-                service.ChangeSeasonEndDateAsync(season.Id, regularDate));
+                service.ChangeSeasonEndAsync(season.Id, startDate.AddDays(-1), 1, 15));
+            await Assert.ThrowsAsync<BusinessRuleException>(() =>
+                service.ChangeSeasonEndAsync(season.Id, endDate.AddDays(2), 0, 15));
+        }
+        finally
+        {
+            DeleteDatabase(databasePath);
+        }
+    }
+
+    [Fact]
+    public async Task SeasonEndCanBecomeRegularOnlyWhenNoLaterDatedEntryExists()
+    {
+        var databasePath = CreateDatabasePath();
+        try
+        {
+            await using var dbContext = await CreateContextAsync(databasePath);
+            var service = new SeasonManagementService(new UnitOfWork(dbContext));
+            var hopper = await service.CreateHopperAsync("Main", 500);
+            var today = Today();
+            var firstSeason = await service.CreateSeasonAsync(hopper.Id, today.AddDays(-30), 0, true);
+            await service.CreateRegularEntryAsync(firstSeason.Id, today.AddDays(-25), 1, 15);
+            await service.CloseSeasonAsync(firstSeason.Id);
+            var latestSeason = await service.CreateSeasonAsync(hopper.Id, today.AddDays(-15), 0, true);
+            var latestRegular = await service.CreateRegularEntryAsync(
+                latestSeason.Id,
+                today.AddDays(-10),
+                2,
+                20);
+            await service.CloseSeasonAsync(latestSeason.Id);
+
+            await Assert.ThrowsAsync<BusinessRuleException>(() =>
+                service.ChangeSeasonEndToRegularAsync(
+                    firstSeason.Id,
+                    today.AddDays(-20),
+                    2,
+                    15));
+
+            await service.ChangeSeasonEndToRegularAsync(
+                latestSeason.Id,
+                latestRegular.Date,
+                3,
+                20);
+
+            var updated = await service.GetSeasonsAsync(hopper.Id);
+            Assert.True(Assert.Single(updated, season => season.Id == latestSeason.Id).IsActive);
+            var converted = Assert.Single(
+                Assert.Single(updated, season => season.Id == latestSeason.Id).Entries,
+                entry => entry.Type == RefillEntryType.Regular && entry.Date == latestRegular.Date);
+            Assert.Equal(3, converted.BagCount);
+            Assert.Equal(20, converted.BagWeightKg);
+            Assert.Equal(60, converted.TotalKg);
         }
         finally
         {
@@ -205,23 +289,23 @@ public sealed class SeasonManagementServiceTests
                 2,
                 15);
             var endDate = season.StartDate.AddDays(20);
-            await service.CloseSeasonAsync(season.Id, endDate, 1, 15);
+            await service.CloseSeasonAsync(season.Id);
 
             var editedDate = season.StartDate.AddDays(7);
             await service.ChangeRegularEntryAsync(backdated.Id, editedDate, 3, 20);
             var storedSeason = await new UnitOfWork(dbContext).Seasons.GetByIdAsync(season.Id);
             Assert.NotNull(storedSeason);
             Assert.Equal(
-                new[] { season.StartDate, editedDate, laterDate, endDate },
+                new[] { season.StartDate, editedDate, laterDate },
                 storedSeason.Entries.Select(entry => entry.Date));
             var editedEntry = storedSeason.Entries.Single(entry => entry.Id == backdated.Id);
             Assert.Equal(3, editedEntry.BagCount);
             Assert.Equal(20, editedEntry.BagWeightKg);
             Assert.Equal(60, editedEntry.TotalKg);
             var afterEdit = storedSeason.CalculateConsumption(Today());
-            Assert.Equal(90m, afterEdit.TotalConsumptionKg);
+            Assert.Equal(75m, afterEdit.TotalConsumptionKg);
             Assert.Equal(
-                new[] { editedDate, laterDate, endDate },
+                new[] { editedDate, laterDate },
                 afterEdit.Periods.Select(period => period.EndDate));
 
             await Assert.ThrowsAsync<BusinessRuleException>(() =>
@@ -235,21 +319,20 @@ public sealed class SeasonManagementServiceTests
 
             storedSeason = await new UnitOfWork(dbContext).Seasons.GetByIdAsync(season.Id);
             Assert.NotNull(storedSeason);
-            Assert.Equal(90m, storedSeason.CalculateConsumption(Today()).TotalConsumptionKg);
+            Assert.Equal(75m, storedSeason.CalculateConsumption(Today()).TotalConsumptionKg);
             Assert.Equal(60, storedSeason.Entries.Single(entry => entry.Id == backdated.Id).TotalKg);
 
             await service.DeleteRegularEntryAsync(backdated.Id, true);
-            await service.DeleteRegularEntryAsync(later.Id, true);
             storedSeason = await new UnitOfWork(dbContext).Seasons.GetByIdAsync(season.Id);
             Assert.NotNull(storedSeason);
             Assert.False(storedSeason.IsActive);
             Assert.Equal(
                 new[] { RefillEntryType.SeasonStart, RefillEntryType.SeasonEnd },
                 storedSeason.Entries.Select(entry => entry.Type));
-            Assert.Equal(endDate, storedSeason.EndDate);
+            Assert.Equal(laterDate, storedSeason.EndDate);
             var afterDelete = storedSeason.CalculateConsumption(Today());
             Assert.Equal(15m, afterDelete.TotalConsumptionKg);
-            Assert.Equal(endDate, Assert.Single(afterDelete.Periods).EndDate);
+            Assert.Equal(laterDate, Assert.Single(afterDelete.Periods).EndDate);
         }
         finally
         {

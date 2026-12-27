@@ -29,7 +29,8 @@ sealed class Program
             using var scope = host.Services.CreateScope();
             Presentation.App.MainViewModelFactory = () =>
                 new Presentation.ViewModels.MainViewModel(
-                    scope.ServiceProvider.GetRequiredService<ISeasonManagementService>());
+                    scope.ServiceProvider.GetRequiredService<ISeasonManagementService>(),
+                    scope.ServiceProvider.GetRequiredService<IBackupService>());
             BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
         }
         catch (BusinessRuleException exception)
@@ -59,6 +60,7 @@ sealed class Program
             options.UseSqlite($"Data Source={databasePath}"));
         builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
         builder.Services.AddScoped<ISeasonManagementService, SeasonManagementService>();
+        builder.Services.AddScoped<IBackupService, BackupService>();
         var host = builder.Build();
 
         using var scope = host.Services.CreateScope();

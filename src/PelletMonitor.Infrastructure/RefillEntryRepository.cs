@@ -62,6 +62,14 @@ public sealed class RefillEntryRepository(PelletMonitorDbContext dbContext) : IR
 
     public void Update(RefillEntry entity)
     {
+        var trackedEntity = dbContext.RefillEntries.Local
+            .SingleOrDefault(existing => existing.Id == entity.Id);
+        if (trackedEntity is not null && !ReferenceEquals(trackedEntity, entity))
+        {
+            dbContext.Entry(trackedEntity).CurrentValues.SetValues(entity);
+            return;
+        }
+
         dbContext.RefillEntries.Update(entity);
     }
 

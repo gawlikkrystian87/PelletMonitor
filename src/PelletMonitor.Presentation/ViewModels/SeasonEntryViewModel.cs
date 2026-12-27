@@ -10,21 +10,24 @@ public sealed class SeasonEntryViewModel
         Guid seasonId,
         string seasonName,
         string type,
+        RefillEntryType entryType,
         DateOnly date,
         string amount,
-        bool isRegular,
         int bagCount,
-        int bagWeightKg)
+        int bagWeightKg,
+        int totalKg)
     {
         EntryId = entryId;
         SeasonId = seasonId;
         SeasonName = seasonName;
         Type = type;
+        EntryType = entryType;
+        EntryDate = date;
         Date = date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         Amount = amount;
-        IsRegular = isRegular;
         BagCount = bagCount;
         BagWeightKg = bagWeightKg;
+        TotalKg = totalKg;
     }
 
     public Guid EntryId { get; }
@@ -35,15 +38,25 @@ public sealed class SeasonEntryViewModel
 
     public string Type { get; }
 
+    public RefillEntryType EntryType { get; }
+
+    public DateOnly EntryDate { get; }
+
     public string Date { get; }
 
     public string Amount { get; }
 
-    public bool IsRegular { get; }
+    public bool IsRegular => EntryType == RefillEntryType.Regular;
+
+    public bool IsSeasonStart => EntryType == RefillEntryType.SeasonStart;
+
+    public bool IsSeasonEnd => EntryType == RefillEntryType.SeasonEnd;
 
     public int BagCount { get; }
 
     public int BagWeightKg { get; }
+
+    public int TotalKg { get; }
 
     public static SeasonEntryViewModel From(Season season, RefillEntry entry)
     {
@@ -65,10 +78,11 @@ public sealed class SeasonEntryViewModel
             season.Id,
             season.Name,
             type,
+            entry.Type,
             entry.Date,
             amount,
-            entry.Type == RefillEntryType.Regular,
             entry.BagCount,
-            entry.BagWeightKg);
+            entry.BagWeightKg,
+            entry.TotalKg);
     }
 }

@@ -10,12 +10,18 @@ using PelletMonitor.Domain;
 
 namespace PelletMonitor.Presentation.ViewModels;
 
-public partial class MainViewModel(ISeasonManagementService seasonManagementService) : ViewModelBase
+public partial class MainViewModel(
+    ISeasonManagementService seasonManagementService,
+    IBackupService? backupService = null) : ViewModelBase
 {
     private Guid? _currentHopperId;
+    private int _hopperCapacityKg;
 
     [ObservableProperty]
     public partial ObservableCollection<Season> Seasons { get; set; } = new();
+
+    [ObservableProperty]
+    public partial ObservableCollection<SeasonNavigationItemViewModel> SeasonNavigationItems { get; set; } = new();
 
     [ObservableProperty]
     public partial ObservableCollection<SeasonStatisticsViewModel> SeasonStatistics { get; set; } = new();
@@ -60,19 +66,19 @@ public partial class MainViewModel(ISeasonManagementService seasonManagementServ
     public partial string NewSeasonInitialQuantity { get; set; } = string.Empty;
 
     [ObservableProperty]
-    public partial string CloseSeasonEndDate { get; set; } = TodayText();
+    public partial bool NewSeasonFormVisible { get; set; }
 
     [ObservableProperty]
-    public partial string CloseSeasonBagCount { get; set; } = "1";
-
-    [ObservableProperty]
-    public partial string CloseSeasonBagWeight { get; set; } = "15";
+    public partial bool CanCreateSeason { get; set; }
 
     [ObservableProperty]
     public partial string DefaultBagWeight { get; set; } = "15";
 
     [ObservableProperty]
     public partial string HopperCapacitySetting { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string OperationMessage { get; set; } = string.Empty;
 
     [ObservableProperty]
     public partial ObservableCollection<SettingsOptionViewModel> LanguageOptions { get; set; } = new();
@@ -117,6 +123,12 @@ public partial class MainViewModel(ISeasonManagementService seasonManagementServ
     public partial string EditSeasonEndDate { get; set; } = TodayText();
 
     [ObservableProperty]
+    public partial string EditSeasonEndBagCount { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string EditSeasonEndBagWeight { get; set; } = string.Empty;
+
+    [ObservableProperty]
     public partial bool ConfirmDelete { get; set; }
 
     [ObservableProperty]
@@ -138,10 +150,13 @@ public partial class MainViewModel(ISeasonManagementService seasonManagementServ
     public partial bool DashboardAverageDailyConsumptionVisible { get; set; }
 
     [ObservableProperty]
-    public partial bool DashboardLastRefillVisible { get; set; }
+    public partial bool DashboardHopperStateVisible { get; set; }
 
     [ObservableProperty]
-    public partial bool DashboardNoRefillsVisible { get; set; }
+    public partial bool DashboardHopperStateKgVisible { get; set; }
+
+    [ObservableProperty]
+    public partial bool DashboardHopperStateProgressVisible { get; set; }
 
     [ObservableProperty]
     public partial string DashboardSeasonName { get; set; } = string.Empty;
@@ -156,10 +171,22 @@ public partial class MainViewModel(ISeasonManagementService seasonManagementServ
     public partial string DashboardLastRefillDate { get; set; } = string.Empty;
 
     [ObservableProperty]
-    public partial string DashboardLastRefillAmount { get; set; } = string.Empty;
+    public partial string DashboardHopperStateValue { get; set; } = string.Empty;
 
     [ObservableProperty]
-    public partial string DashboardDaysSinceLastRefill { get; set; } = string.Empty;
+    public partial double DashboardHopperStateProgress { get; set; }
+
+    [ObservableProperty]
+    public partial string SelectedSeasonTotalConsumption { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string SelectedSeasonRefillCount { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string SelectedSeasonAverageDailyConsumption { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial bool SelectedSeasonAverageDailyConsumptionVisible { get; set; }
 
     [ObservableProperty]
     public partial string StatisticsRangeStart { get; set; } = DateText(DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-30));
@@ -204,6 +231,15 @@ public partial class MainViewModel(ISeasonManagementService seasonManagementServ
     public partial bool AddRefillFormVisible { get; set; }
 
     [ObservableProperty]
+    public partial bool RefillSeasonOverviewVisible { get; set; }
+
+    [ObservableProperty]
+    public partial bool RefillPageBrowseVisible { get; set; }
+
+    [ObservableProperty]
+    public partial bool EditRefillFormVisible { get; set; }
+
+    [ObservableProperty]
     public partial string NewRegularAmount { get; set; } = "15 kg";
 
     [ObservableProperty]
@@ -216,7 +252,19 @@ public partial class MainViewModel(ISeasonManagementService seasonManagementServ
     public partial bool SelectedSeasonClosed { get; set; }
 
     [ObservableProperty]
+    public partial bool CanCloseSelectedSeason { get; set; }
+
+    [ObservableProperty]
     public partial bool SelectedEntryIsRegular { get; set; }
+
+    [ObservableProperty]
+    public partial bool SelectedEntryIsSeasonStart { get; set; }
+
+    [ObservableProperty]
+    public partial bool SelectedEntryIsSeasonEnd { get; set; }
+
+    [ObservableProperty]
+    public partial bool CanConvertSeasonEndToRegular { get; set; }
 
     [ObservableProperty]
     public partial string ErrorMessage { get; set; } = string.Empty;
@@ -276,10 +324,18 @@ public partial class MainViewModel(ISeasonManagementService seasonManagementServ
         CurrentScreen = MainScreen.Entries;
     }
 
+    [RelayCommand(CanExecute = nameof(CanSelectSeason))]
+    private void SelectSeason(Season season)
+    {
+        SelectedSeason = season;
+    }
+
+    private bool CanSelectSeason(Season season) => SelectedSeason?.Id != season.Id;
+
     [RelayCommand]
     private void ShowAddRefillForm()
     {
-        if (SelectedSeason is null)
+        if (SelectedSeason is not { IsActive: true })
         {
             return;
         }
@@ -295,6 +351,15 @@ public partial class MainViewModel(ISeasonManagementService seasonManagementServ
     private void HideAddRefillForm()
     {
         AddRefillFormVisible = false;
+        ErrorMessage = string.Empty;
+    }
+
+    [RelayCommand]
+    private void CloseEditRefillForm()
+    {
+        EditRefillFormVisible = false;
+        SelectedHistoryEntry = null;
+        SelectedEntry = null;
         ErrorMessage = string.Empty;
     }
 
@@ -328,6 +393,12 @@ public partial class MainViewModel(ISeasonManagementService seasonManagementServ
     [RelayCommand]
     private async Task CreateSeasonAsync()
     {
+        if (!CanCreateSeason)
+        {
+            ErrorMessage = $"{UiText.Current.Error}: {UiText.Current.ActiveSeasonExists}";
+            return;
+        }
+
         if (!TryParseDate(NewSeasonStartDate, out var startDate) ||
             !TryParseQuantity(NewSeasonInitialQuantity, NewSeasonIsFull, out var quantity) ||
             _currentHopperId is not { } hopperId)
@@ -336,28 +407,60 @@ public partial class MainViewModel(ISeasonManagementService seasonManagementServ
             return;
         }
 
+        Season? createdSeason = null;
         await RunOperationAsync(async () =>
         {
-            await seasonManagementService.CreateSeasonAsync(hopperId, startDate, quantity, NewSeasonIsFull);
+            createdSeason = await seasonManagementService.CreateSeasonAsync(
+                hopperId,
+                startDate,
+                quantity,
+                NewSeasonIsFull);
         });
+
+        if (string.IsNullOrEmpty(ErrorMessage))
+        {
+            if (createdSeason is not null)
+            {
+                SelectedSeason = Seasons.Single(season => season.Id == createdSeason.Id);
+            }
+
+            NewSeasonFormVisible = false;
+        }
+    }
+
+    [RelayCommand]
+    private void ShowNewSeasonForm()
+    {
+        if (!CanCreateSeason)
+        {
+            return;
+        }
+
+        NewSeasonStartDate = TodayText();
+        NewSeasonIsFull = true;
+        NewSeasonInitialQuantity = string.Empty;
+        NewSeasonFormVisible = true;
+        ErrorMessage = string.Empty;
+    }
+
+    [RelayCommand]
+    private void HideNewSeasonForm()
+    {
+        NewSeasonFormVisible = false;
+        ErrorMessage = string.Empty;
     }
 
     [RelayCommand]
     private async Task CloseSeasonAsync()
     {
-        if (SelectedSeason is null ||
-            !TryParseDate(CloseSeasonEndDate, out var endDate) ||
-            !TryParsePositiveInteger(CloseSeasonBagCount, out var bagCount) ||
-            !TryParsePositiveInteger(CloseSeasonBagWeight, out var bagWeightKg))
+        if (SelectedSeason is not { IsActive: true } season || !CanCloseSelectedSeason)
         {
-            ErrorMessage = $"{UiText.Current.Error}: {UiText.Current.CloseSeason}";
             return;
         }
 
-        var seasonId = SelectedSeason.Id;
         await RunOperationAsync(async () =>
         {
-            await seasonManagementService.CloseSeasonAsync(seasonId, endDate, bagCount, bagWeightKg);
+            await seasonManagementService.CloseSeasonAsync(season.Id);
         });
     }
 
@@ -400,10 +503,36 @@ public partial class MainViewModel(ISeasonManagementService seasonManagementServ
         });
     }
 
+    public async Task ExportBackupAsync(Stream destination)
+    {
+        await RunOperationAsync(
+            () => GetBackupService().ExportAsync(destination),
+            reloadAfterSuccess: false);
+        if (string.IsNullOrEmpty(ErrorMessage))
+        {
+            OperationMessage = UiText.Current.BackupExported;
+        }
+    }
+
+    public async Task ImportBackupAsync(Stream source)
+    {
+        await RunOperationAsync(() => GetBackupService().ImportAsync(source));
+        if (string.IsNullOrEmpty(ErrorMessage))
+        {
+            OperationMessage = UiText.Current.BackupImported;
+        }
+    }
+
+    public void ReportExternalError(Exception exception)
+    {
+        PelletMonitor.Presentation.App.LogUnexpectedException(exception);
+        SetError(exception);
+    }
+
     [RelayCommand]
     private async Task CreateRegularEntryAsync()
     {
-        if (SelectedSeason is null ||
+        if (SelectedSeason is not { IsActive: true } ||
             !TryParseDate(NewRegularDate, out var date) ||
             !TryParsePositiveInteger(NewRegularBagCount, out var bagCount) ||
             !TryParsePositiveInteger(NewRegularBagWeight, out var bagWeightKg))
@@ -444,6 +573,10 @@ public partial class MainViewModel(ISeasonManagementService seasonManagementServ
                 bagCount,
                 bagWeightKg);
         });
+        if (string.IsNullOrEmpty(ErrorMessage))
+        {
+            CloseEditRefillForm();
+        }
     }
 
     [RelayCommand]
@@ -461,12 +594,17 @@ public partial class MainViewModel(ISeasonManagementService seasonManagementServ
                 ConfirmDeleteRegular);
             ConfirmDeleteRegular = false;
         });
+        if (string.IsNullOrEmpty(ErrorMessage))
+        {
+            CloseEditRefillForm();
+        }
     }
 
     [RelayCommand]
     private async Task SaveSeasonStartAsync()
     {
-        if (SelectedSeason is null ||
+        if (SelectedEntry is not { IsSeasonStart: true } ||
+            SelectedSeason is null ||
             !TryParseDate(EditSeasonStartDate, out var startDate) ||
             !TryParseQuantity(EditSeasonInitialQuantity, EditSeasonIsFull, out var quantity))
         {
@@ -483,12 +621,20 @@ public partial class MainViewModel(ISeasonManagementService seasonManagementServ
                 quantity,
                 EditSeasonIsFull);
         });
+        if (string.IsNullOrEmpty(ErrorMessage))
+        {
+            CloseEditRefillForm();
+        }
     }
 
     [RelayCommand]
     private async Task SaveSeasonEndDateAsync()
     {
-        if (SelectedSeason is null || !TryParseDate(EditSeasonEndDate, out var endDate))
+        if (SelectedEntry is not { IsSeasonEnd: true } ||
+            SelectedSeason is null ||
+            !TryParseDate(EditSeasonEndDate, out var endDate) ||
+            !TryParsePositiveInteger(EditSeasonEndBagCount, out var bagCount) ||
+            !TryParsePositiveInteger(EditSeasonEndBagWeight, out var bagWeightKg))
         {
             ErrorMessage = $"{UiText.Current.Error}: {UiText.Current.EditEnd}";
             return;
@@ -497,8 +643,40 @@ public partial class MainViewModel(ISeasonManagementService seasonManagementServ
         var seasonId = SelectedSeason.Id;
         await RunOperationAsync(async () =>
         {
-            await seasonManagementService.ChangeSeasonEndDateAsync(seasonId, endDate);
+            await seasonManagementService.ChangeSeasonEndAsync(seasonId, endDate, bagCount, bagWeightKg);
         });
+        if (string.IsNullOrEmpty(ErrorMessage))
+        {
+            CloseEditRefillForm();
+        }
+    }
+
+    [RelayCommand]
+    private async Task ChangeSeasonEndToRegularAsync()
+    {
+        if (SelectedEntry is not { IsSeasonEnd: true } ||
+            SelectedSeason is null ||
+            !TryParseDate(EditSeasonEndDate, out var endDate) ||
+            !TryParsePositiveInteger(EditSeasonEndBagCount, out var bagCount) ||
+            !TryParsePositiveInteger(EditSeasonEndBagWeight, out var bagWeightKg))
+        {
+            ErrorMessage = $"{UiText.Current.Error}: {UiText.Current.EditEnd}";
+            return;
+        }
+
+        var seasonId = SelectedSeason.Id;
+        await RunOperationAsync(async () =>
+        {
+            await seasonManagementService.ChangeSeasonEndToRegularAsync(
+                seasonId,
+                endDate,
+                bagCount,
+                bagWeightKg);
+        });
+        if (string.IsNullOrEmpty(ErrorMessage))
+        {
+            CloseEditRefillForm();
+        }
     }
 
     [RelayCommand]
@@ -568,12 +746,25 @@ public partial class MainViewModel(ISeasonManagementService seasonManagementServ
 
     partial void OnSelectedSeasonChanged(Season? value)
     {
+        foreach (var item in SeasonNavigationItems)
+        {
+            item.IsSelected = item.Id == value?.Id;
+        }
+
+        SelectSeasonCommand.NotifyCanExecuteChanged();
         SelectedEntry = null;
         HasSelectedSeason = value is not null;
         SelectedSeasonActive = value?.IsActive ?? false;
         SelectedSeasonClosed = value is not null && !value.IsActive;
         ConfirmDelete = false;
         ConfirmDeleteRegular = false;
+        UpdateSelectedSeasonDashboard(value, DateOnly.FromDateTime(DateTime.UtcNow));
+        UpdateSelectedSeasonSummary(value);
+        if (SelectedHistoryEntry is null)
+        {
+            RefreshHistoryEntries();
+        }
+
         if (value is null)
         {
             SelectedEntries.Clear();
@@ -590,6 +781,21 @@ public partial class MainViewModel(ISeasonManagementService seasonManagementServ
     }
 
     partial void OnCurrentScreenChanged(MainScreen value)
+    {
+        UpdateScreenVisibility();
+    }
+
+    partial void OnAddRefillFormVisibleChanged(bool value)
+    {
+        UpdateScreenVisibility();
+    }
+
+    partial void OnEditRefillFormVisibleChanged(bool value)
+    {
+        UpdateScreenVisibility();
+    }
+
+    partial void OnNewSeasonFormVisibleChanged(bool value)
     {
         UpdateScreenVisibility();
     }
@@ -616,22 +822,40 @@ public partial class MainViewModel(ISeasonManagementService seasonManagementServ
     {
         if (value is null)
         {
+            EditRefillFormVisible = false;
+            RefreshHistoryEntries();
             return;
         }
 
         SelectedSeason = Seasons.Single(season => season.Id == value.SeasonId);
         SelectedEntry = SelectedEntries.Single(entry => entry.EntryId == value.EntryId);
+        EditRefillFormVisible = true;
     }
 
     partial void OnSelectedEntryChanged(SeasonEntryViewModel? value)
     {
         SelectedEntryIsRegular = value?.IsRegular ?? false;
+        SelectedEntryIsSeasonStart = value?.IsSeasonStart ?? false;
+        SelectedEntryIsSeasonEnd = value?.IsSeasonEnd ?? false;
+        CanConvertSeasonEndToRegular = false;
         ConfirmDeleteRegular = false;
-        if (value is null || !value.IsRegular)
+        if (value is not { IsRegular: true })
         {
             EditRegularDate = string.Empty;
             EditRegularBagCount = string.Empty;
             EditRegularBagWeight = string.Empty;
+            if (value is { IsSeasonStart: true })
+            {
+                EditSeasonStartDate = value.Date;
+            }
+            else if (value is { IsSeasonEnd: true })
+            {
+                EditSeasonEndDate = value.Date;
+                EditSeasonEndBagCount = value.BagCount.ToString(CultureInfo.CurrentCulture);
+                EditSeasonEndBagWeight = value.BagWeightKg.ToString(CultureInfo.CurrentCulture);
+                UpdateCanConvertSeasonEndToRegular();
+            }
+
             return;
         }
 
@@ -643,6 +867,19 @@ public partial class MainViewModel(ISeasonManagementService seasonManagementServ
     partial void OnNewRegularBagCountChanged(string value)
     {
         UpdateNewRegularAmount();
+    }
+
+    partial void OnEditSeasonEndDateChanged(string value)
+    {
+        UpdateCanConvertSeasonEndToRegular();
+    }
+
+    private void UpdateCanConvertSeasonEndToRegular()
+    {
+        CanConvertSeasonEndToRegular = SelectedEntry is { IsSeasonEnd: true } selectedEntry &&
+            TryParseDate(EditSeasonEndDate, out var endDate) &&
+            !Seasons.SelectMany(season => season.Entries)
+                .Any(entry => entry.Id != selectedEntry.EntryId && entry.Date > endDate);
     }
 
     partial void OnNewRegularBagWeightChanged(string value)
@@ -672,7 +909,10 @@ public partial class MainViewModel(ISeasonManagementService seasonManagementServ
         if (HopperSetupNeeded)
         {
             _currentHopperId = null;
+            _hopperCapacityKg = 0;
+            CanCreateSeason = false;
             Seasons.Clear();
+            SeasonNavigationItems.Clear();
             HistoryEntries.Clear();
             HistorySeasonOptions.Clear();
             SelectedHistorySeason = null;
@@ -687,13 +927,17 @@ public partial class MainViewModel(ISeasonManagementService seasonManagementServ
         _currentHopperId = hoppers[0].Id;
         var settings = await seasonManagementService.GetSettingsAsync();
         ApplySettings(settings);
+        _hopperCapacityKg = settings.HopperCapacityKg;
         DefaultBagWeight = settings.DefaultBagWeightKg.ToString(CultureInfo.CurrentCulture);
         HopperCapacitySetting = settings.HopperCapacityKg.ToString(CultureInfo.CurrentCulture);
         NewRegularBagWeight = DefaultBagWeight;
-        CloseSeasonBagWeight = DefaultBagWeight;
         var seasons = await seasonManagementService.GetSeasonsAsync(_currentHopperId.Value);
+        CanCreateSeason = !seasons.Any(season => season.IsActive);
         SelectedHistoryEntry = null;
         Seasons = new ObservableCollection<Season>(seasons);
+        SeasonNavigationItems = new ObservableCollection<SeasonNavigationItemViewModel>(
+            seasons.OrderByDescending(season => season.StartDate)
+                .Select(season => new SeasonNavigationItemViewModel(season)));
         var selectedHistorySeasonId = SelectedHistorySeason?.SeasonId;
         HistorySeasonOptions = new ObservableCollection<HistorySeasonFilterViewModel>(
             new[]
@@ -705,9 +949,9 @@ public partial class MainViewModel(ISeasonManagementService seasonManagementServ
             option => option.SeasonId == selectedHistorySeasonId) ?? HistorySeasonOptions.First();
         RefreshHistoryEntries();
         NoSeasonsVisible = seasons.Count == 0;
-        UpdateDashboard(seasons, DateOnly.FromDateTime(DateTime.UtcNow));
         UpdateSeasonStatistics(seasons, DateOnly.FromDateTime(DateTime.UtcNow));
         SelectedSeason = seasons.FirstOrDefault(season => season.Id == currentSeasonId) ?? seasons.LastOrDefault();
+        UpdateDashboard(seasons, DateOnly.FromDateTime(DateTime.UtcNow));
     }
 
     private void ApplySettings(Settings settings)
@@ -751,6 +995,32 @@ public partial class MainViewModel(ISeasonManagementService seasonManagementServ
                 maximumSeasonConsumptionKg)));
     }
 
+    private void UpdateSelectedSeasonSummary(Season? season)
+    {
+        if (season is null)
+        {
+            SelectedSeasonTotalConsumption = string.Empty;
+            SelectedSeasonRefillCount = string.Empty;
+            SelectedSeasonAverageDailyConsumption = string.Empty;
+            SelectedSeasonAverageDailyConsumptionVisible = false;
+            CanCloseSelectedSeason = false;
+            return;
+        }
+
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var consumption = season.CalculateConsumption(today);
+        SelectedSeasonTotalConsumption = NumericTextFormatter.Format(consumption.TotalConsumptionKg);
+        SelectedSeasonRefillCount = season.Entries.Count(
+            entry => entry.Type is RefillEntryType.Regular or RefillEntryType.SeasonEnd)
+            .ToString(CultureInfo.CurrentCulture);
+        SelectedSeasonAverageDailyConsumptionVisible = consumption.AverageDailyConsumptionKg is not null;
+        SelectedSeasonAverageDailyConsumption = consumption.AverageDailyConsumptionKg is { } average
+            ? NumericTextFormatter.Format(average)
+            : UiText.Current.InsufficientData;
+        CanCloseSelectedSeason = season.IsActive &&
+            season.Entries.Any(entry => entry.Type == RefillEntryType.Regular);
+    }
+
     private void UpdateScreenVisibility()
     {
         DashboardScreenVisible = CurrentScreen == MainScreen.Dashboard;
@@ -760,11 +1030,17 @@ public partial class MainViewModel(ISeasonManagementService seasonManagementServ
         SettingsScreenVisible = CurrentScreen == MainScreen.Settings;
         SelectedSeasonDetailsVisible = HasSelectedSeason && SeasonsScreenVisible;
         EntryManagementVisible = HasSelectedSeason && EntriesScreenVisible;
+        RefillPageBrowseVisible = EntriesScreenVisible &&
+            !AddRefillFormVisible &&
+            !EditRefillFormVisible &&
+            !NewSeasonFormVisible;
+        RefillSeasonOverviewVisible = HasSelectedSeason &&
+            RefillPageBrowseVisible;
     }
 
     private void RefreshHistoryEntries()
     {
-        var selectedSeasonId = SelectedHistorySeason?.SeasonId;
+        var selectedSeasonId = SelectedSeason?.Id ?? SelectedHistorySeason?.SeasonId;
         HistoryEntries = new ObservableCollection<SeasonEntryViewModel>(
             Seasons
                 .Where(season => selectedSeasonId is null || season.Id == selectedSeasonId)
@@ -778,55 +1054,108 @@ public partial class MainViewModel(ISeasonManagementService seasonManagementServ
         var activeSeason = seasons.SingleOrDefault(season => season.IsActive);
         ActiveSeasonDashboardVisible = activeSeason is not null;
         NoActiveSeasonVisible = activeSeason is null;
+        UpdateSelectedSeasonDashboard(SelectedSeason ?? activeSeason, today);
+    }
 
-        if (activeSeason is null)
+    private void UpdateSelectedSeasonDashboard(Season? season, DateOnly today)
+    {
+        if (season is null)
         {
             DashboardSeasonName = string.Empty;
             DashboardTotalConsumption = string.Empty;
             DashboardAverageDailyConsumption = string.Empty;
             DashboardAverageDailyConsumptionVisible = false;
             DashboardLastRefillDate = string.Empty;
-            DashboardLastRefillAmount = string.Empty;
-            DashboardDaysSinceLastRefill = string.Empty;
-            DashboardLastRefillVisible = false;
-            DashboardNoRefillsVisible = false;
+            DashboardHopperStateValue = string.Empty;
+            DashboardHopperStateProgress = 0;
+            DashboardHopperStateVisible = false;
+            DashboardHopperStateKgVisible = false;
+            DashboardHopperStateProgressVisible = false;
             return;
         }
 
-        var consumption = activeSeason.CalculateConsumption(today);
-        DashboardSeasonName = activeSeason.Name;
+        DashboardSeasonName = season.Name;
+        var consumption = season.CalculateConsumption(today);
         DashboardTotalConsumption = NumericTextFormatter.Format(consumption.TotalConsumptionKg);
         DashboardAverageDailyConsumptionVisible = consumption.AverageDailyConsumptionKg is not null;
         DashboardAverageDailyConsumption = consumption.AverageDailyConsumptionKg is { } average
             ? NumericTextFormatter.Format(average)
             : string.Empty;
 
-        var lastRefill = activeSeason.Entries
+        var lastRefill = season.Entries
             .Where(entry => entry.Type is RefillEntryType.Regular or RefillEntryType.SeasonEnd)
             .MaxBy(entry => entry.Date);
-        DashboardLastRefillVisible = lastRefill is not null;
-        DashboardNoRefillsVisible = lastRefill is null;
-        if (lastRefill is null)
+        DashboardLastRefillDate = lastRefill is null ? string.Empty : DateText(lastRefill.Date);
+        UpdateDashboardHopperState(season, consumption, lastRefill, today);
+    }
+
+    private void UpdateDashboardHopperState(
+        Season season,
+        SeasonConsumption consumption,
+        RefillEntry? lastRefill,
+        DateOnly today)
+    {
+        DashboardHopperStateKgVisible = false;
+        DashboardHopperStateProgressVisible = false;
+        DashboardHopperStateProgress = 0;
+
+        if (!season.IsActive)
         {
-            DashboardLastRefillDate = string.Empty;
-            DashboardLastRefillAmount = string.Empty;
-            DashboardDaysSinceLastRefill = string.Empty;
+            DashboardHopperStateVisible = true;
+            DashboardHopperStateValue = UiText.Current.NotApplicable;
             return;
         }
 
-        DashboardLastRefillDate = DateText(lastRefill.Date);
-        DashboardLastRefillAmount = NumericTextFormatter.Format(lastRefill.TotalKg);
-        DashboardDaysSinceLastRefill = (today.DayNumber - lastRefill.Date.DayNumber)
-            .ToString(CultureInfo.CurrentCulture);
+        DashboardHopperStateVisible = true;
+        if (_hopperCapacityKg <= 0)
+        {
+            DashboardHopperStateValue = UiText.Current.InsufficientData;
+            return;
+        }
+
+        decimal estimatedStockKg;
+        if (lastRefill is not null && consumption.AverageDailyConsumptionKg is { } averageDailyConsumptionKg)
+        {
+            var daysSinceRefill = today.DayNumber - lastRefill.Date.DayNumber;
+            estimatedStockKg = _hopperCapacityKg - averageDailyConsumptionKg * daysSinceRefill;
+        }
+        else if (lastRefill is null && today == season.StartDate)
+        {
+            var startEntry = season.Entries.Single(entry => entry.Type == RefillEntryType.SeasonStart);
+            estimatedStockKg = startEntry.IsHopperFull
+                ? _hopperCapacityKg
+                : startEntry.InitialQuantityKg;
+        }
+        else
+        {
+            DashboardHopperStateValue = UiText.Current.InsufficientData;
+            return;
+        }
+
+        estimatedStockKg = Math.Clamp(estimatedStockKg, 0m, _hopperCapacityKg);
+        DashboardHopperStateValue = NumericTextFormatter.Format(estimatedStockKg);
+        DashboardHopperStateKgVisible = true;
+        DashboardHopperStateProgress = (double)(estimatedStockKg / _hopperCapacityKg * 100m);
+        DashboardHopperStateProgressVisible = true;
     }
 
-    private async Task RunOperationAsync(Func<Task> action)
+    private async Task RunOperationAsync(Func<Task> action, bool reloadAfterSuccess = true)
     {
         ErrorMessage = string.Empty;
+        OperationMessage = string.Empty;
         try
         {
             await action();
-            await ReloadAsync();
+            if (reloadAfterSuccess)
+            {
+                await ReloadAsync();
+            }
+        }
+        catch (BackupFormatException exception)
+        {
+            ErrorMessage = $"{UiText.Current.Error}: {(exception.IsUnsupportedVersion
+                ? UiText.Current.UnsupportedBackupVersion
+                : UiText.Current.InvalidBackupFile)}";
         }
         catch (BusinessRuleException exception)
         {
@@ -858,6 +1187,13 @@ public partial class MainViewModel(ISeasonManagementService seasonManagementServ
     private void SetError(Exception exception)
     {
         ErrorMessage = $"{UiText.Current.Error}: {exception.Message}";
+        OperationMessage = string.Empty;
+    }
+
+    private IBackupService GetBackupService()
+    {
+        return backupService
+            ?? throw new InvalidOperationException("The backup service has not been configured.");
     }
 
     private static bool TryParseDate(string value, out DateOnly date)

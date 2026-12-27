@@ -144,9 +144,6 @@ public sealed class SeasonManagementService(IUnitOfWork unitOfWork) : ISeasonMan
 
     public async Task CloseSeasonAsync(
         Guid seasonId,
-        DateOnly endDate,
-        int bagCount,
-        int bagWeightKg,
         CancellationToken cancellationToken = default)
     {
         await unitOfWork.ExecuteInTransactionAsync(async () =>
@@ -158,25 +155,17 @@ public sealed class SeasonManagementService(IUnitOfWork unitOfWork) : ISeasonMan
                 throw new BusinessRuleException("A season with later seasons cannot be closed.");
             }
 
-            ValidateNotFutureDate(endDate);
-            ValidatePositive(bagCount, "Bag count");
-            ValidatePositive(bagWeightKg, "Bag weight");
-            var endEntry = RefillEntry.SeasonEnd(
-                Guid.NewGuid(),
-                season.Id,
-                endDate,
-                bagCount,
-                bagWeightKg);
+            RefillEntry endEntry;
             try
             {
-                season.AddEntry(endEntry);
+                endEntry = season.CloseWithLastRegularEntry();
             }
             catch (InvalidOperationException exception)
             {
                 throw new BusinessRuleException(exception.Message);
             }
 
-            await SaveSeasonAsync(season, null, endEntry, cancellationToken);
+            await SaveSeasonAsync(season, endEntry, null, cancellationToken);
         }, cancellationToken);
     }
 
@@ -346,9 +335,11 @@ public sealed class SeasonManagementService(IUnitOfWork unitOfWork) : ISeasonMan
         }, cancellationToken);
     }
 
-    public async Task ChangeSeasonEndDateAsync(
+    public async Task ChangeSeasonEndAsync(
         Guid seasonId,
         DateOnly endDate,
+        int bagCount,
+        int bagWeightKg,
         CancellationToken cancellationToken = default)
     {
         await unitOfWork.ExecuteInTransactionAsync(async () =>
@@ -356,6 +347,8 @@ public sealed class SeasonManagementService(IUnitOfWork unitOfWork) : ISeasonMan
             var season = await GetSeasonAsync(seasonId, cancellationToken);
             var laterSeasons = await GetLaterSeasonsAsync(season, cancellationToken);
             ValidateNotFutureDate(endDate);
+            ValidatePositive(bagCount, "Bag count");
+            ValidatePositive(bagWeightKg, "Bag weight");
             if (laterSeasons.Count > 0 && endDate >= laterSeasons[0].StartDate)
             {
                 throw new BusinessRuleException("SeasonEnd must be earlier than the next SeasonStart.");
@@ -363,11 +356,15 @@ public sealed class SeasonManagementService(IUnitOfWork unitOfWork) : ISeasonMan
 
             try
             {
-                season.ChangeEndDate(endDate);
+                season.ChangeEndDate(endDate, bagCount, bagWeightKg);
             }
             catch (InvalidOperationException exception)
             {
                 throw new BusinessRuleException(exception.Message);
+            }
+            catch (OverflowException)
+            {
+                throw new BusinessRuleException("Total refill quantity exceeds the supported range.");
             }
 
             await SaveSeasonAsync(
@@ -375,6 +372,49 @@ public sealed class SeasonManagementService(IUnitOfWork unitOfWork) : ISeasonMan
                 season.Entries.Single(entry => entry.Type == RefillEntryType.SeasonEnd),
                 null,
                 cancellationToken);
+        }, cancellationToken);
+    }
+
+    public async Task ChangeSeasonEndToRegularAsync(
+        Guid seasonId,
+        DateOnly endDate,
+        int bagCount,
+        int bagWeightKg,
+        CancellationToken cancellationToken = default)
+    {
+        await unitOfWork.ExecuteInTransactionAsync(async () =>
+        {
+            var season = await GetSeasonAsync(seasonId, cancellationToken);
+            var seasons = await unitOfWork.Seasons.GetChronologicalAsync(season.HopperId, cancellationToken);
+            var endEntry = season.Entries.SingleOrDefault(entry => entry.Type == RefillEntryType.SeasonEnd)
+                ?? throw new BusinessRuleException("The season has no SeasonEnd entry.");
+            ValidateNotFutureDate(endDate);
+            ValidatePositive(bagCount, "Bag count");
+            ValidatePositive(bagWeightKg, "Bag weight");
+
+            if (seasons
+                .SelectMany(value => value.Entries)
+                .Any(entry => entry.Id != endEntry.Id && entry.Date > endDate))
+            {
+                throw new BusinessRuleException(
+                    "SeasonEnd cannot become Regular while entries with later dates exist.");
+            }
+
+            RefillEntry changedEntry;
+            try
+            {
+                changedEntry = season.ChangeSeasonEndToRegular(endDate, bagCount, bagWeightKg);
+            }
+            catch (InvalidOperationException exception)
+            {
+                throw new BusinessRuleException(exception.Message);
+            }
+            catch (OverflowException)
+            {
+                throw new BusinessRuleException("Total refill quantity exceeds the supported range.");
+            }
+
+            await SaveSeasonAsync(season, changedEntry, null, cancellationToken);
         }, cancellationToken);
     }
 

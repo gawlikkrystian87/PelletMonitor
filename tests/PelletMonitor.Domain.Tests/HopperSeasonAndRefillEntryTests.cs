@@ -155,6 +155,45 @@ public sealed class HopperSeasonAndRefillEntryTests
     }
 
     [Fact]
+    public void ClosingSeasonConvertsTheLastRegularEntryWithoutChangingItsRefill()
+    {
+        var seasonId = Guid.NewGuid();
+        var startDate = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-10);
+        var firstRefill = RefillEntry.Regular(Guid.NewGuid(), seasonId, startDate.AddDays(2), 1, 15);
+        var lastRefill = RefillEntry.Regular(Guid.NewGuid(), seasonId, startDate.AddDays(5), 2, 20);
+        var season = new Season(seasonId, Guid.NewGuid(), "Winter", startDate);
+        season.AddEntry(RefillEntry.SeasonStart(Guid.NewGuid(), seasonId, startDate));
+        season.AddEntry(firstRefill);
+        season.AddEntry(lastRefill);
+
+        var seasonEnd = season.CloseWithLastRegularEntry();
+
+        Assert.Same(lastRefill, seasonEnd);
+        Assert.False(season.IsActive);
+        Assert.Equal(lastRefill.Date, season.EndDate);
+        Assert.Equal(RefillEntryType.SeasonEnd, lastRefill.Type);
+        Assert.Equal(2, lastRefill.BagCount);
+        Assert.Equal(20, lastRefill.BagWeightKg);
+        Assert.Equal(40, lastRefill.TotalKg);
+        Assert.Equal(3, season.Entries.Count);
+        Assert.Equal(RefillEntryType.Regular, firstRefill.Type);
+    }
+
+    [Fact]
+    public void ClosingSeasonWithoutRegularEntryIsRejectedWithoutClosingIt()
+    {
+        var seasonId = Guid.NewGuid();
+        var startDate = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-10);
+        var season = new Season(seasonId, Guid.NewGuid(), "Winter", startDate);
+        season.AddEntry(RefillEntry.SeasonStart(Guid.NewGuid(), seasonId, startDate));
+
+        Assert.Throws<InvalidOperationException>(() => season.CloseWithLastRegularEntry());
+
+        Assert.True(season.IsActive);
+        Assert.Single(season.Entries);
+    }
+
+    [Fact]
     public void SeasonChangesStartAndEndOnlyWithinItsChronology()
     {
         var seasonId = Guid.NewGuid();

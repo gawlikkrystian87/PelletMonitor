@@ -114,7 +114,8 @@ pracy offline zostaną doprecyzowane przed realizacją tej fazy.
 Pojemność zasobnika jest konfigurowana w kilogramach i ma charakter
 informacyjny. Nie służy do walidowania ilości dodanego peletu ani do
 obliczania zużycia. Przekroczenie zadeklarowanej pojemności nie blokuje
-zapisu.
+zapisu. Może służyć jako górna granica prezentowanego szacunku bieżącego
+stanu zasobnika.
 
 ### 3.2. Sezony grzewcze
 
@@ -181,11 +182,30 @@ dokładnie jeden taki wpis.
 -   Edycja daty `Regular` może przenieść wpis tylko w granicach
     tego samego sezonu.
 -   Edycja `SeasonStart` jest dopuszczalna tylko wtedy, gdy nowa data
-    jest wcześniejsza niż pierwszy `Regular` i późniejsza niż
-    `SeasonEnd` poprzedniego sezonu.
+    jest wcześniejsza niż pierwszy `Regular` i `SeasonEnd` tego sezonu,
+    późniejsza niż `SeasonEnd` poprzedniego sezonu oraz wcześniejsza
+    niż `SeasonStart` kolejnego sezonu.
 -   Ilość początkowa przy `SeasonStart` może być edytowana.
--   Edycja `SeasonEnd` jest dopuszczalna tylko na dzień późniejszy niż
-    ostatni wpis `Regular`.
+-   Edycja `SeasonEnd` może zmienić wyłącznie datę; ilość peletu
+    można zmienić przez podanie dodatniej liczby worków i dodatniej
+    wagi jednego worka w kg; ilość jest ponownie obliczana jako ich
+    iloczyn.
+-   Nowa data `SeasonEnd` musi być późniejsza niż ostatni wpis `Regular`
+    w sezonie i wcześniejsza niż `SeasonStart` kolejnego sezonu.
+-   Kliknięcie wiersza `SeasonStart`, `Regular` lub `SeasonEnd` na
+    ekranie historii, gdzie typ wpisu jest widoczny przy jego dacie,
+    otwiera edytor właściwy dla typu wpisu. Dla `SeasonStart` edytowalne
+    są data i stan początkowy (pełny zasobnik albo początkowa ilość kg);
+    dla `SeasonEnd` edytowalne są data, liczba worków i waga worka.
+    Wpisu `SeasonStart` ani `SeasonEnd` nie można usunąć.
+-   `SeasonEnd` można zmienić na `Regular` tylko wtedy, gdy w żadnym
+    sezonie danego zasobnika nie ma innego wpisu z datą późniejszą niż
+    data tego wpisu. Konwersja zachowuje datę, liczbę worków i wagę
+    worka, usuwa datę zakończenia sezonu i ponownie otwiera sezon.
+-   Edytory wpisów granicznych udostępniają zapis i anulowanie. Błędna
+    data, niedodatnia liczba worków lub waga, przekroczenie zakresu
+    ilości albo naruszenie chronologii blokuje zapis i pokazuje
+    przyczynę; odrzucona zmiana nie modyfikuje danych.
 -   Zmiana lub usunięcie wpisu powoduje ponowne obliczenie wszystkich
     zależnych okresów i statystyk. Niepowodzenie przeliczenia blokuje
     zmianę i pokazuje użytkownikowi przyczynę.
@@ -262,21 +282,34 @@ statystyk. Przyszłe wpisy nie są w ogóle dozwolone.
 ### 3.5. Dashboard
 
 Dashboard jest głównym ekranem aplikacji. W fazie 1 prezentuje
-informacje dotyczące aktualnego sezonu, w szczególności: -
-nazwę/identyfikację aktualnego sezonu; - łączne zużycie peletu w kg; -
-średnie dzienne zużycie w kg/dzień; - liczbę dni od ostatniego
-uzupełnienia; - datę i ilość ostatniego uzupełnienia.
+informacje dotyczące aktywnego sezonu, w szczególności:
+nazwę/identyfikację sezonu, łączne zużycie peletu w kg, średnie dzienne
+zużycie w kg/dzień, datę ostatniego uzupełnienia w tym sezonie oraz
+szacowany stan zasobnika.
 
 -   Łączne zużycie aktualnego sezonu jest sumą uzupełnień `Regular`
     oraz `SeasonEnd`.
--   Ostatnim uzupełnieniem jest ostatni wpis `Regular` lub `SeasonEnd`.
--   Jeżeli bieżący wpis nie istnieje, liczbę dni od uzupełnienia
-    wyznacza różnica pełnych dni kalendarzowych od ostatniej daty
-    uzupełnienia do daty bieżącej.
+-   Na karcie uzupełnień nazwa sezonu i ostatnia data uzupełnienia
+    odpowiadają wybranemu sezonowi; ostatnim uzupełnieniem jest jego
+    ostatni wpis `Regular` lub `SeasonEnd`.
+-   Dla wybranego zamkniętego sezonu stan zasobnika pokazuje
+    „Nie dotyczy”.
+-   Szacowany stan zasobnika prezentuje się wyłącznie dla aktywnego
+    sezonu. Po uzupełnieniu zasobnik traktowany jest jako pełny, a stan
+    szacuje się jako pojemność minus średnie dzienne zużycie aktywnego
+    sezonu pomnożone przez pełne dni kalendarzowe od ostatniego
+    uzupełnienia. Wynik ogranicza się do zakresu od 0 do pojemności.
+-   Gdy aktywny sezon nie dostarcza danych do wyznaczenia średniej,
+    zamiast szacunku prezentuje się informację o niewystarczających
+    danych. W dniu rozpoczęcia sezonu można pokazać zapisany stan
+    początkowy zasobnika.
+-   Szacunek nie wpływa na źródłowe obliczenia zużycia. W tej fazie nie
+    uwzględnia się temperatury; może ona zostać wykorzystana do
+    udoskonalenia szacunku w przyszłości.
 -   Po zamknięciu ostatniego sezonu dashboard dopuszcza stan „brak
     aktywnego sezonu”.
 
-Informacje o stanie zapasu, cenie i kosztach należą do fazy 2.
+Ręczna ewidencja zapasu, ceny i kosztów należą do fazy 2.
 
 ### 3.6. Historia uzupełnień
 
@@ -314,18 +347,17 @@ później.
 
 ### 3.8. Lokalna kopia zapasowa
 
-Ręczny backup i restore nie są częścią MVP fazy 1. Są planowane jako
-dalsza funkcjonalność fazy 1, po zakończeniu podstawowych operacji na
-sezonach i wpisach.
+Ręczny backup i restore nie są częścią MVP fazy 1. Zostały zrealizowane
+jako dalsza funkcjonalność fazy 1.
 
-Planowane zasady późniejszej implementacji:
-
--   eksport do JSON z wersją schematu i metadanymi;
--   przy odtwarzaniu użytkownik wybiera zastąpienie całej bazy lub
-    scalanie danych;
--   kopia nieznanej lub nieobsługiwanej wersji jest odrzucana;
--   format pliku i migracje między wersjami wymagają osobnej decyzji
-    przed implementacją.
+-   Eksport i import są dostępne w Ustawieniach.
+-   Kopia jest zapisywana jako JSON z wersją schematu i metadanymi.
+-   Import zastępuje całą lokalną bazę danych.
+-   Dane kopii są walidowane przed zmianą bazy, a odtworzenie jest
+    atomowe.
+-   Nieznana lub nieobsługiwana wersja kopii jest odrzucana.
+-   Obsługiwana jest wersja schematu 1; przyszłe migracje wymagają
+    osobnej decyzji.
 
 ------------------------------------------------------------------------
 
@@ -748,8 +780,8 @@ responsywnego zostaną doprecyzowane podczas implementacji.
 -   Wpisy z datą przyszłą są niedozwolone.
 -   MVP fazy 1 jest dwujęzyczny: polski i angielski.
 -   MVP zawiera: dashboard, sezony, wpisy, statystyki i ustawienia.
--   Backup i restore są wyłączone z MVP fazy 1 i planowane jako dalsza
-    funkcjonalność fazy 1, po zakończeniu podstawowych operacji.
+-   Backup i restore są wyłączone z MVP fazy 1 i zrealizowane jako
+    dalsza funkcjonalność fazy 1.
 -   Zakupy i zużycie stanowią odrębne obszary domenowe.
 -   W fazie 2 wycena zapasu wykorzystuje średnią ważoną.
 -   Niedobór zapasu nie powoduje tworzenia fikcyjnego zakupu ani
@@ -798,5 +830,5 @@ dashboard, historię, statystyki i MVP UI.
 
 Następne prace przed implementacją powinny obejmować finalizację stosu
 technologicznego, szczegółowy model danych SQLite, przypadki użycia i
-testy domenowe oraz formularzy interfejsu. Backup i restore pozostają
-poza MVP fazy 1.
+testy domenowe oraz formularzy interfejsu. Backup i restore pozostają poza MVP
+fazy 1 i są dostępne jako jego późniejsze rozszerzenie.

@@ -29,6 +29,16 @@ dotnet run --project .\src\PelletMonitor.App\PelletMonitor.App.csproj --no-build
 
 The app creates and migrates its SQLite database automatically on startup.
 
+If the app closes immediately, rebuild first without `--no-build`:
+
+```powershell
+dotnet run --project .\src\PelletMonitor.App\PelletMonitor.App.csproj
+```
+
+Startup errors are written to `logs\pellet-monitor-<date>.log` in the repository
+root. Do not run `--no-build` unless the desktop project has already been built
+after the latest source changes.
+
 ## Run tests
 
 ```powershell

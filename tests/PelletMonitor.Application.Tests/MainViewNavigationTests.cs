@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using PelletMonitor.Application;
+using PelletMonitor.Domain;
 using PelletMonitor.Infrastructure;
 using PelletMonitor.Presentation.ViewModels;
 
@@ -7,6 +8,37 @@ namespace PelletMonitor.Application.Tests;
 
 public sealed class MainViewNavigationTests
 {
+    [Fact]
+    public void SelectSeasonCommandChangesSelectedSeason()
+    {
+        var options = new DbContextOptionsBuilder<PelletMonitorDbContext>()
+            .UseSqlite("Data Source=:memory:")
+            .Options;
+        using var dbContext = new PelletMonitorDbContext(options);
+        var viewModel = new MainViewModel(new SeasonManagementService(new UnitOfWork(dbContext)));
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var endDate = today.AddDays(-1);
+        var season = new PelletMonitor.Domain.Season(
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            "Winter",
+            today.AddDays(-2));
+        season.AddEntry(RefillEntry.SeasonStart(Guid.NewGuid(), season.Id, season.StartDate));
+        season.AddEntry(RefillEntry.SeasonEnd(Guid.NewGuid(), season.Id, endDate, 1, 15));
+        viewModel.Seasons.Add(season);
+        var navigationItem = new SeasonNavigationItemViewModel(season);
+        viewModel.SeasonNavigationItems.Add(navigationItem);
+
+        Assert.True(viewModel.SelectSeasonCommand.CanExecute(season));
+
+        viewModel.SelectSeasonCommand.Execute(season);
+
+        Assert.Same(season, viewModel.SelectedSeason);
+        Assert.False(navigationItem.IsActive);
+        Assert.True(navigationItem.IsSelected);
+        Assert.False(viewModel.SelectSeasonCommand.CanExecute(season));
+    }
+
     [Fact]
     public void NavigationSwitchesBetweenAllScreensAndShowsPlatformAppropriateNavigation()
     {

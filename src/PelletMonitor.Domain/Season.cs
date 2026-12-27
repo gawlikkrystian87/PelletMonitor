@@ -228,6 +228,13 @@ public sealed class Season
 
     public void ChangeEndDate(DateOnly date)
     {
+        var endEntry = _entries.SingleOrDefault(entry => entry.Type == RefillEntryType.SeasonEnd)
+            ?? throw new InvalidOperationException("The season has no SeasonEnd entry.");
+        ChangeEndDate(date, endEntry.BagCount, endEntry.BagWeightKg);
+    }
+
+    public void ChangeEndDate(DateOnly date, int bagCount, int bagWeightKg)
+    {
         ValidateDate(date, nameof(date));
         var endEntry = _entries.SingleOrDefault(entry => entry.Type == RefillEntryType.SeasonEnd)
             ?? throw new InvalidOperationException("The season has no SeasonEnd entry.");
@@ -246,9 +253,47 @@ public sealed class Season
             throw new InvalidOperationException("SeasonEnd must be later than the last Regular entry.");
         }
 
-        endEntry.ChangeDate(date);
+        if (_entries.Any(existing => existing.Id != endEntry.Id && existing.Date == date))
+        {
+            throw new InvalidOperationException("Only one refill entry is allowed per date.");
+        }
+
+        endEntry.ChangeSeasonEnd(date, bagCount, bagWeightKg);
         EndDate = date;
         _entries.Sort((left, right) => left.Date.CompareTo(right.Date));
+    }
+
+    public RefillEntry ChangeSeasonEndToRegular(DateOnly date, int bagCount, int bagWeightKg)
+    {
+        var endEntry = _entries.SingleOrDefault(entry => entry.Type == RefillEntryType.SeasonEnd)
+            ?? throw new InvalidOperationException("The season has no SeasonEnd entry.");
+
+        if (_entries.Any(entry => entry.Id != endEntry.Id && entry.Date > date))
+        {
+            throw new InvalidOperationException("SeasonEnd cannot become Regular while later entries exist.");
+        }
+
+        ChangeEndDate(date, bagCount, bagWeightKg);
+        endEntry.ChangeSeasonEndToRegular();
+        EndDate = null;
+        return endEntry;
+    }
+
+    public RefillEntry CloseWithLastRegularEntry()
+    {
+        if (!IsActive)
+        {
+            throw new InvalidOperationException("The season is already closed.");
+        }
+
+        var lastRegularEntry = _entries
+            .Where(entry => entry.Type == RefillEntryType.Regular)
+            .MaxBy(entry => entry.Date)
+            ?? throw new InvalidOperationException("A season needs a refill before it can be closed.");
+
+        lastRegularEntry.ChangeRegularToSeasonEnd();
+        EndDate = lastRegularEntry.Date;
+        return lastRegularEntry;
     }
 
     public void ChangeRegularEntry(Guid entryId, DateOnly date, int bagCount, int bagWeightKg)

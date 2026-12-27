@@ -16,17 +16,19 @@
   <data name="NavigationEntries" xml:space="preserve"><value>Wpisy</value></data>
   <data name="NavigationStatistics" xml:space="preserve"><value>Stat.</value></data>
   <data name="NavigationSettings" xml:space="preserve"><value>Ust.</value></data>
-  <data name="CurrentSeason" xml:space="preserve"><value>Bieżący sezon</value></data>
   <data name="TotalConsumption" xml:space="preserve"><value>Łączne zużycie</value></data>
   <data name="AverageDailyConsumption" xml:space="preserve"><value>Średnie zużycie dzienne</value></data>
   <data name="KgPerDay" xml:space="preserve"><value>kg/dzień</value></data>
-  <data name="FullDaysSinceRefill" xml:space="preserve"><value>Pełne dni od ostatniego uzupełnienia</value></data>
   <data name="LastRefill" xml:space="preserve"><value>Ostatnie uzupełnienie</value></data>
   <data name="RefillDate" xml:space="preserve"><value>Data</value></data>
   <data name="RefillAmount" xml:space="preserve"><value>Ilość</value></data>
+  <data name="HopperState" xml:space="preserve"><value>Stan zasobnika</value></data>
+  <data name="TotalWeightKg" xml:space="preserve"><value>Waga (kg)</value></data>
   <data name="NoActiveSeason" xml:space="preserve"><value>Brak aktywnego sezonu.</value></data>
+  <data name="NotApplicable" xml:space="preserve"><value>Nie dotyczy</value></data>
   <data name="NoRefillsYet" xml:space="preserve"><value>Nie zarejestrowano jeszcze uzupełnień.</value></data>
   <data name="NewSeason" xml:space="preserve"><value>Nowy sezon</value></data>
+  <data name="ActiveSeasonExists" xml:space="preserve"><value>Najpierw zamknij aktywny sezon.</value></data>
   <data name="StartDate" xml:space="preserve"><value>Data rozpoczęcia</value></data>
   <data name="FullHopper" xml:space="preserve"><value>Zasobnik jest pełny</value></data>
   <data name="InitialQuantity" xml:space="preserve"><value>Ilość początkowa (kg)</value></data>
@@ -48,13 +50,17 @@
   <data name="EditStart" xml:space="preserve"><value>Edytuj rozpoczęcie sezonu</value></data>
   <data name="SaveStart" xml:space="preserve"><value>Zapisz rozpoczęcie</value></data>
   <data name="EditEnd" xml:space="preserve"><value>Edytuj zakończenie sezonu</value></data>
-  <data name="SaveEndDate" xml:space="preserve"><value>Zapisz datę zakończenia</value></data>
+  <data name="SaveEndDate" xml:space="preserve"><value>Zapisz zakończenie sezonu</value></data>
+  <data name="ChangeSeasonEndToRegular" xml:space="preserve"><value>Zmień na zwykłe uzupełnienie</value></data>
+  <data name="SeasonEndConversionBlocked" xml:space="preserve"><value>Nie można zmienić zakończenia sezonu na zwykłe uzupełnienie, jeśli istnieją późniejsze wpisy.</value></data>
   <data name="DeleteSeason" xml:space="preserve"><value>Usuń sezon</value></data>
   <data name="ConfirmDelete" xml:space="preserve"><value>Potwierdzam usunięcie tego sezonu i wszystkich wpisów</value></data>
   <data name="Entries" xml:space="preserve"><value>Wpisy</value></data>
   <data name="RefillHistory" xml:space="preserve"><value>Uzupełnienia</value></data>
   <data name="RefillTitle" xml:space="preserve"><value>Uzupełnienia zasobnika</value></data>
   <data name="AddRefillButton" xml:space="preserve"><value>＋  Dodaj uzupełnienie</value></data>
+  <data name="SeasonRefillCount" xml:space="preserve"><value>Liczba uzupełnień</value></data>
+  <data name="Actions" xml:space="preserve"><value>Akcje</value></data>
   <data name="Cancel" xml:space="preserve"><value>Anuluj</value></data>
   <data name="AllSeasons" xml:space="preserve"><value>Wszystkie sezony</value></data>
   <data name="TableView" xml:space="preserve"><value>Tabela</value></data>
@@ -77,6 +83,14 @@
   <data name="Polish" xml:space="preserve"><value>Polski</value></data>
   <data name="English" xml:space="preserve"><value>Angielski</value></data>
   <data name="Theme" xml:space="preserve"><value>Motyw</value></data>
+  <data name="DataBackup" xml:space="preserve"><value>Kopia zapasowa danych</value></data>
+  <data name="ExportBackup" xml:space="preserve"><value>Eksportuj kopię</value></data>
+  <data name="ImportBackup" xml:space="preserve"><value>Importuj i zastąp dane</value></data>
+  <data name="ImportReplacesAllData" xml:space="preserve"><value>Import kopii zastąpi wszystkie dane zapisane obecnie na tym urządzeniu.</value></data>
+  <data name="BackupExported" xml:space="preserve"><value>Kopia zapasowa została wyeksportowana.</value></data>
+  <data name="BackupImported" xml:space="preserve"><value>Kopia zapasowa została zaimportowana.</value></data>
+  <data name="InvalidBackupFile" xml:space="preserve"><value>Wybrany plik kopii zapasowej jest nieprawidłowy.</value></data>
+  <data name="UnsupportedBackupVersion" xml:space="preserve"><value>Ta wersja kopii zapasowej nie jest obsługiwana.</value></data>
   <data name="LightTheme" xml:space="preserve"><value>Jasny</value></data>
   <data name="DarkTheme" xml:space="preserve"><value>Ciemny</value></data>
   <data name="SystemTheme" xml:space="preserve"><value>Systemowy</value></data>

@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Data.Sqlite;
 using PelletMonitor.Application;
 using PelletMonitor.Infrastructure;
+using PelletMonitor.Presentation;
 using PelletMonitor.Presentation.ViewModels;
 
 namespace PelletMonitor.Application.Tests;
@@ -37,25 +38,70 @@ public sealed class DashboardViewModelTests
             Assert.True(viewModel.DashboardAverageDailyConsumptionVisible);
             Assert.Equal("2.14", viewModel.DashboardAverageDailyConsumption);
             Assert.Equal(refillDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), viewModel.DashboardLastRefillDate);
-            Assert.Equal("15", viewModel.DashboardLastRefillAmount);
-            Assert.Equal("2", viewModel.DashboardDaysSinceLastRefill);
+            Assert.True(viewModel.DashboardHopperStateVisible);
+            Assert.Equal(NumericTextFormatter.Format(500m - 15m / 7m * 2), viewModel.DashboardHopperStateValue);
+            Assert.True(viewModel.DashboardHopperStateProgressVisible);
 
             await service.ChangeRegularEntryAsync(refill.Id, refillDate, 2, 20);
             await viewModel.InitializeAsync();
 
             Assert.Equal("40", viewModel.DashboardTotalConsumption);
             Assert.Equal("5.71", viewModel.DashboardAverageDailyConsumption);
-            Assert.Equal("40", viewModel.DashboardLastRefillAmount);
+            Assert.Equal(NumericTextFormatter.Format(500m - 40m / 7m * 2), viewModel.DashboardHopperStateValue);
 
-            await service.CloseSeasonAsync(season.Id, today.AddDays(-1), 1, 15);
+            await service.CloseSeasonAsync(season.Id);
             await viewModel.InitializeAsync();
 
             Assert.False(viewModel.ActiveSeasonDashboardVisible);
             Assert.True(viewModel.NoActiveSeasonVisible);
+            Assert.Equal(season.Name, viewModel.DashboardSeasonName);
+            Assert.Equal(
+                viewModel.Seasons.Single(value => value.Id == season.Id).EndDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                viewModel.DashboardLastRefillDate);
+            Assert.True(viewModel.DashboardHopperStateVisible);
+            Assert.Equal(UiText.Current.NotApplicable, viewModel.DashboardHopperStateValue);
+            Assert.False(viewModel.DashboardHopperStateProgressVisible);
         }
         finally
         {
             CultureInfo.CurrentCulture = originalCulture;
+            SqliteConnection.ClearAllPools();
+            if (File.Exists(databasePath))
+            {
+                File.Delete(databasePath);
+            }
+        }
+    }
+
+    [Fact]
+    public async Task DashboardShowsNoEstimateWithoutConsumptionDataAndClampsEstimatedStock()
+    {
+        var databasePath = Path.Combine(Path.GetTempPath(), $"pellet-monitor-{Guid.NewGuid():N}.db");
+
+        try
+        {
+            await using var dbContext = await CreateContextAsync(databasePath);
+            var service = new SeasonManagementService(new UnitOfWork(dbContext));
+            var hopper = await service.CreateHopperAsync("Main", 500);
+            var today = DateOnly.FromDateTime(DateTime.UtcNow);
+            var season = await service.CreateSeasonAsync(hopper.Id, today.AddDays(-10), 0, true);
+            var viewModel = new MainViewModel(service);
+
+            await viewModel.InitializeAsync();
+
+            Assert.True(viewModel.DashboardHopperStateVisible);
+            Assert.Equal(UiText.Current.InsufficientData, viewModel.DashboardHopperStateValue);
+            Assert.False(viewModel.DashboardHopperStateProgressVisible);
+
+            await service.CreateRegularEntryAsync(season.Id, today.AddDays(-1), 100, 100);
+            await viewModel.InitializeAsync();
+
+            Assert.Equal("0", viewModel.DashboardHopperStateValue);
+            Assert.Equal(0, viewModel.DashboardHopperStateProgress);
+            Assert.True(viewModel.DashboardHopperStateProgressVisible);
+        }
+        finally
+        {
             SqliteConnection.ClearAllPools();
             if (File.Exists(databasePath))
             {

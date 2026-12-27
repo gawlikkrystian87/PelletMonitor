@@ -79,7 +79,7 @@ public sealed class RefillEntry
 
     public DateOnly Date { get; private set; }
 
-    public RefillEntryType Type { get; }
+    public RefillEntryType Type { get; private set; }
 
     public int BagCount { get; private set; }
 
@@ -172,14 +172,33 @@ public sealed class RefillEntry
         IsHopperFull = isHopperFull;
     }
 
-    internal void ChangeDate(DateOnly date)
+    internal void ChangeSeasonEnd(DateOnly date, int bagCount, int bagWeightKg)
     {
+        if (Type != RefillEntryType.SeasonEnd)
+        {
+            throw new InvalidOperationException("Only a SeasonEnd entry can be edited as a season end.");
+        }
+
         if (date > DateOnly.FromDateTime(DateTime.UtcNow))
         {
             throw new ArgumentOutOfRangeException(nameof(date), "Entry date cannot be in the future.");
         }
 
+        if (bagCount <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(bagCount), "Bag count must be positive.");
+        }
+
+        if (bagWeightKg <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(bagWeightKg), "Bag weight must be positive.");
+        }
+
+        var totalKg = checked(bagCount * bagWeightKg);
         Date = date;
+        BagCount = bagCount;
+        BagWeightKg = bagWeightKg;
+        TotalKg = totalKg;
     }
 
     internal void ChangeRegular(DateOnly date, int bagCount, int bagWeightKg)
@@ -209,5 +228,25 @@ public sealed class RefillEntry
         BagCount = bagCount;
         BagWeightKg = bagWeightKg;
         TotalKg = totalKg;
+    }
+
+    internal void ChangeRegularToSeasonEnd()
+    {
+        if (Type != RefillEntryType.Regular)
+        {
+            throw new InvalidOperationException("Only a Regular entry can become SeasonEnd.");
+        }
+
+        Type = RefillEntryType.SeasonEnd;
+    }
+
+    internal void ChangeSeasonEndToRegular()
+    {
+        if (Type != RefillEntryType.SeasonEnd)
+        {
+            throw new InvalidOperationException("Only a SeasonEnd entry can become Regular.");
+        }
+
+        Type = RefillEntryType.Regular;
     }
 }

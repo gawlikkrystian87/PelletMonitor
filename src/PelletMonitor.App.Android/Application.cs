@@ -36,8 +36,13 @@ namespace PelletMonitor.App.Android
             _dbContext = new PelletMonitorDbContext(options);
             DatabaseInitializer.InitializeAsync(_dbContext).GetAwaiter().GetResult();
             Presentation.App.MainViewModelFactory = () =>
-                new MainViewModel(new SeasonManagementService(new UnitOfWork(
-                    _dbContext ?? throw new InvalidOperationException("The database is not initialized."))));
+            {
+                var dbContext = _dbContext
+                    ?? throw new InvalidOperationException("The database is not initialized.");
+                return new MainViewModel(
+                    new SeasonManagementService(new UnitOfWork(dbContext)),
+                    new BackupService(dbContext));
+            };
         }
 
         protected override AppBuilder CustomizeAppBuilder(AppBuilder builder)
