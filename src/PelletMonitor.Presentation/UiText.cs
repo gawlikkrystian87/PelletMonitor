@@ -70,6 +70,9 @@ public sealed class UiText : INotifyPropertyChanged
     public string ConfirmDelete => Get(nameof(ConfirmDelete));
     public string Entries => Get(nameof(Entries));
     public string RefillHistory => Get(nameof(RefillHistory));
+    public string RefillTitle => Get(nameof(RefillTitle));
+    public string AddRefillButton => Get(nameof(AddRefillButton));
+    public string Cancel => Get(nameof(Cancel));
     public string AllSeasons => Get(nameof(AllSeasons));
     public string TableView => Get(nameof(TableView));
     public string TimelineView => Get(nameof(TimelineView));
